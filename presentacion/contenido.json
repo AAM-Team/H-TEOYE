@@ -1,0 +1,232 @@
+{
+  "marca": {
+    "nombre": "H-TEOYE",
+    "lema": "Tu voz mejora Hermosillo"
+  },
+  "laminas": [
+    {
+      "id": "logro",
+      "titulo": "Tercer lugar",
+      "textos": {
+        "lugar": "Tercer",
+        "lugarSufijo": "lugar",
+        "evento": "Hackathon de Innovación por la|Transparencia y Anticorrupción",
+        "pase": "Pase Fast Track al Programa de Incubación Empresarial",
+        "organiza": "Organizado por el H. Ayuntamiento de Hermosillo en colaboración con la Universidad Kino"
+      }
+    },
+    {
+      "id": "reto",
+      "titulo": "¿Cómo convertir la opinión|ciudadana en mejoras?",
+      "textos": {
+        "reto": "Reto 2 · Evaluación de la calidad en la atención ciudadana",
+        "equipoTitulo": "Equipo",
+        "equipo": [
+          "Daniel Alvarez",
+          "David Ayala",
+          "Melina González",
+          "Sofía Matti",
+          "Orlando Pacheco"
+        ]
+      }
+    },
+    {
+      "id": "idea",
+      "titulo": "La opinión ciudadana,|convertida en indicadores.",
+      "textos": {
+        "pasos": [
+          {
+            "t": "Opinión anónima",
+            "d": "Sin cuenta. Sólo el folio del trámite."
+          },
+          {
+            "t": "Indicadores",
+            "d": "Por dependencia y por trámite."
+          },
+          {
+            "t": "Acciones de mejora",
+            "d": "Registradas y validadas en el panel."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ciudadania",
+      "titulo": "Del cartel en ventanilla a la encuesta.",
+      "textos": {
+        "clips": [
+          "cartel-qr",
+          "ciudadania"
+        ],
+        "puntos": [
+          "Cada trámite tiene su cartel con QR.",
+          "Sin cuenta: folio, modalidad y cinco calificaciones."
+        ]
+      }
+    },
+    {
+      "id": "sol",
+      "titulo": "Sol responde con la ficha oficial.",
+      "textos": {
+        "clips": [
+          "sol-texto",
+          "sol-ia"
+        ],
+        "puntos": [
+          "Costos y requisitos, directo del catálogo y sin IA.",
+          "Preguntas abiertas: responde la IA y cita trámites del catálogo."
+        ]
+      }
+    },
+    {
+      "id": "sol-foto",
+      "titulo": "También lee fotos y habla.",
+      "textos": {
+        "clips": [
+          "sol-archivo",
+          "sol-completa"
+        ],
+        "puntos": [
+          "Una foto o un PDF: reconoce el trámite. No se guarda.",
+          "Pantalla completa y lectura en voz alta."
+        ]
+      }
+    },
+    {
+      "id": "cobro",
+      "titulo": "¿Te pidieron dinero extra?",
+      "textos": {
+        "clips": [
+          "sol-cobro"
+        ],
+        "puntos": [
+          "Sol lleva al canal oficial de denuncias.",
+          "La encuesta registra el pago no oficial, sin nombre."
+        ]
+      }
+    },
+    {
+      "id": "datos",
+      "titulo": "Datos abiertos, sin datos personales.",
+      "textos": {
+        "clips": [
+          "datos"
+        ],
+        "puntos": [
+          "Descarga en CSV y JSON, con licencia ODbL.",
+          "Sin folio, hora ni IP."
+        ]
+      }
+    },
+    {
+      "id": "coordinacion",
+      "titulo": "Cada rol ve lo que le toca.",
+      "textos": {
+        "clips": [
+          "coordinacion"
+        ],
+        "roles": [
+          {
+            "nombre": "Coordinación general",
+            "detalle": "Todo el municipio y la bitácora"
+          },
+          {
+            "nombre": "Responsable",
+            "detalle": "Modera y valida en su dependencia"
+          },
+          {
+            "nombre": "Enlace",
+            "detalle": "Registra, sin moderar ni validar"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mejora",
+      "titulo": "Otra persona valida cada mejora.",
+      "textos": {
+        "clips": [
+          "responsable",
+          "validar"
+        ],
+        "puntos": [
+          "El responsable registra la acción.",
+          "Otra cuenta la valida y la publica en «Mejoras»."
+        ]
+      }
+    },
+    {
+      "id": "kiro",
+      "titulo": "Lo construimos con Kiro.",
+      "textos": {
+        "usos": [
+          {
+            "t": "Chat",
+            "d": "El agente trabaja dentro del repositorio: lee el código, ejecuta comandos y propone cambios."
+          },
+          {
+            "t": "Skills",
+            "d": "Instrucciones en un SKILL.md que el agente carga según la tarea, como aws-amplify."
+          }
+        ],
+        "ejemplo": "Ejemplo: esta presentación",
+        "pasos": [
+          "Grabó el sitio publicado con Playwright.",
+          "Contrastó cada afirmación sobre Amplify con la skill aws-amplify.",
+          "Funciona sin internet, desde un ZIP."
+        ]
+      }
+    },
+    {
+      "id": "arquitectura",
+      "titulo": "Arquitectura en AWS Amplify.",
+      "textos": {
+        "persona": "Persona",
+        "personaDetalle": "Navegador o celular",
+        "amplify": "AWS Amplify Gen 3",
+        "region": "us-east-2",
+        "cdn": "CloudFront",
+        "cdnDetalle": "Firewall administrado",
+        "computo": "Next.js 16",
+        "computoDetalle": "Cómputo administrado",
+        "db": "PostgreSQL",
+        "dbDetalle": "Administrado, con RLS",
+        "gemini": "Gemini",
+        "geminiDetalle": "Servicio externo",
+        "nota1": "La base se conecta con un token de AWS Sign-In, sin contraseña guardada."
+      }
+    },
+    {
+      "id": "amplify",
+      "titulo": "Lo que aprendimos con Amplify.",
+      "textos": {
+        "items": [
+          {
+            "t": "Un comando despliega todo",
+            "codigo": "aws amplifygen3 deploy",
+            "cifra": "2 min 28 s",
+            "d": "Último despliegue a producción, con 1 min 29 s de compilación."
+          },
+          {
+            "t": "Cada rama, su propia base",
+            "d": "preview y production no comparten datos."
+          },
+          {
+            "t": "El rollback no toca la base",
+            "d": "Mueve sólo la URL. Antes de migrar, respaldo con db dump."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cierre",
+      "titulo": "Pruébalo.",
+      "textos": {
+        "demo": "El sitio muestra datos demostrativos.",
+        "sigue": "Lo que sigue",
+        "sigue1": "Programa de Incubación Empresarial, con el pase Fast Track.",
+        "gracias": "Gracias."
+      }
+    }
+  ]
+}

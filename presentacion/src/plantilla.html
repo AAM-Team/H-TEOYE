@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{IDIOMA}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="{{DESCRIPCION}}">
+<meta name="referrer" content="no-referrer">
+<title>{{TITULO}}</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+{{DEFS}}
+<main class="viewport">
+  <div class="stage" aria-roledescription="presentación" aria-label="{{TITULO}}">
+    <div class="luz-fria" aria-hidden="true"></div>
+    <div class="luz" aria-hidden="true"></div>
+{{LAMINAS}}
+  </div>
+</main>
+<p id="vivo" class="sr-only vivo" aria-live="polite"></p>
+<script>{{JS}}</script>
+</body>
+</html>

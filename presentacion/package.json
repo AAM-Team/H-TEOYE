@@ -1,0 +1,13 @@
+{
+  "name": "h-teoye-presentacion",
+  "private": true,
+  "type": "module",
+  "description": "Presentación web de H-TEOYE con grabaciones reales del sitio. Usa las dependencias del repositorio (playwright, qrcode) y ffmpeg.",
+  "scripts": {
+    "sesiones": "node grabacion/sesiones.mjs",
+    "grabar": "node grabacion/tomas.mjs todas",
+    "postproducir": "node scripts/postproducir.mjs",
+    "compilar": "node scripts/compilar.mjs",
+    "pdf": "node scripts/pdf.mjs"
+  }
+}

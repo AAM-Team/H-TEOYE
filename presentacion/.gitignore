@@ -1,0 +1,4 @@
+# Se generan con npm run compilar / verificar
+/dist/
+/verificacion/capturas/
+/media/
