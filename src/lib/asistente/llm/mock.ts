@@ -42,11 +42,21 @@ export function respuestaSimulada(sistema: string) {
   return partes.join("\n");
 }
 
-export function crearProveedorSimulado(opciones: { falla?: FallaSimulada; demoraMs?: number } = {}): LlmProvider {
+export function crearProveedorSimulado(
+  opciones: { falla?: FallaSimulada; demoraMs?: number; transcripcion?: string; extraccion?: string } = {},
+): LlmProvider {
   const falla = opciones.falla ?? "ninguna";
   return {
     nombre: "simulado",
     configurado: () => true,
+    async transcribir() {
+      if (falla === "429" || falla === "caido") throw new Error(`simulado ${falla}`);
+      return opciones.transcripcion ?? "horario de la vacuna antirrábica";
+    },
+    async extraerDeArchivo() {
+      if (falla === "429" || falla === "caido") throw new Error(`simulado ${falla}`);
+      return opciones.extraccion ?? JSON.stringify({ tipo: "ilegible", tramite: null, conceptos: [], total: null });
+    },
     async generarTexto({ sistema, senal }: OpcionesGeneracion): Promise<Generacion> {
       if (falla === "429") throw new Error("simulado 429 (sin cuota)");
       if (falla === "caido") throw new Error("simulado 503 (modelo caído)");

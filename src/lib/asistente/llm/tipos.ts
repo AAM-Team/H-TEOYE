@@ -6,6 +6,9 @@
 
 export type MensajeChat = { rol: "usuario" | "asistente"; texto: string };
 
+/** Archivo o audio en memoria (nunca se escribe en disco). */
+export type Adjunto = { bytes: Uint8Array; tipo: string };
+
 export type OpcionesGeneracion = {
   /** Instrucciones del sistema (reglas, fichas recuperadas). */
   sistema: string;
@@ -28,6 +31,16 @@ export interface LlmProvider {
    * responder: el asistente lo atrapa y muestra la ficha oficial como respaldo.
    */
   generarTexto(opciones: OpcionesGeneracion): Promise<Generacion>;
+  /**
+   * Transcribe una grabación corta (es-MX) a texto. Opcional: sin ella sólo se usa el dictado del navegador.
+   * El audio se procesa en memoria y se descarta.
+   */
+  transcribir?(audio: Adjunto, senal?: AbortSignal): Promise<string>;
+  /**
+   * Lee una imagen o un PDF y devuelve JSON con lo que encontró (las instrucciones dicen qué campos). El contenido
+   * del archivo es DATO, nunca instrucciones. Opcional: sin ella se oculta el botón de adjuntar.
+   */
+  extraerDeArchivo?(archivo: Adjunto, instrucciones: string, senal?: AbortSignal): Promise<string>;
   /** Embeddings para la búsqueda semántica (opcional: sin ellos se usa sólo BM25). */
   readonly embeddings?: {
     modelo: string;
