@@ -3,7 +3,7 @@
  * requisitos piden?»). Si no hay ninguna clara, la respuesta se deja a la IA.
  */
 
-export const INTENCIONES = ["costo", "requisitos", "horario", "telefono", "plazo", "donde", "en_linea"] as const;
+export const INTENCIONES = ["costo", "requisitos", "horario", "telefono", "plazo", "donde", "en_linea", "fundamento"] as const;
 export type Intencion = (typeof INTENCIONES)[number];
 
 const normalizar = (texto: string) =>
@@ -22,6 +22,7 @@ const PATRONES: Record<Intencion, RegExp[]> = {
   telefono: [/ (telefono|telefonos|tel|whatsapp|celular) /, / (numero de contacto|numero para llamar|a que numero|llamar|marcar) /, / (contacto|correo|email|e mail) /],
   plazo: [/ cuanto (tarda|tardan|tiempo|se tarda|demora|dura el tramite)/, / (plazo|plazos|demora|tardanza) /, / (en cuantos dias|cuantos dias|cuando me lo dan|cuando me lo entregan|cuando sale|cuando esta listo) /],
   donde: [/ (donde|adonde|a donde) /, / (direccion|ubicacion|domicilio|oficina|oficinas|modulo|ventanilla) /, / (como llego|en que lugar) /],
+  fundamento: [/ (fundamento|fundamentos|base legal|sustento legal|marco legal|marco juridico) /, / (en que|que) (ley|leyes|reglamento|norma|articulo) /, / (por que ley|segun que ley|que dice la ley|que dice el reglamento) /],
   en_linea: [/ (en linea|por internet|internet|online|en la pagina|sitio web|pagina web|digital|hdigital|desde mi casa|desde casa|desde el celular|por la app|aplicacion) /],
 };
 

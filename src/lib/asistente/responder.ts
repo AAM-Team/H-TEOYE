@@ -52,6 +52,7 @@ const INTENCION_A_CAMPO: Partial<Record<Intencion, Campo>> = {
   telefono: "telefono",
   plazo: "plazo",
   donde: "domicilio",
+  fundamento: "fundamento",
 };
 
 /**
@@ -101,7 +102,7 @@ function candidatosLexicos(consulta: string): Candidato[] {
 
 /** Texto que se envía al tocar una opción de aclaración: el trámite elegido más lo que se preguntaba. */
 function valorOpcion(t: Tramite, intenciones: Intencion[]) {
-  const pregunta = { costo: "costo", requisitos: "requisitos", horario: "horario", telefono: "teléfono", plazo: "plazo", donde: "dónde se tramita", en_linea: "se puede hacer en línea" };
+  const pregunta = { costo: "costo", requisitos: "requisitos", horario: "horario", telefono: "teléfono", plazo: "plazo", donde: "dónde se tramita", en_linea: "se puede hacer en línea", fundamento: "fundamento legal" };
   return intenciones.length ? `${intenciones.map((i) => pregunta[i]).join(" y ")} de ${nombreTramite(t)}` : nombreTramite(t);
 }
 

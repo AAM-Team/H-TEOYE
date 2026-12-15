@@ -129,6 +129,14 @@ export default function ComoRespondeSolPage() {
             porque no está publicado así.
           </p>
 
+          <h2>Fundamento legal</h2>
+          <p>
+            Cada respuesta con trámite incluye el fundamento legal tal como lo publica el portal. Si ese texto cita un reglamento o una
+            ley de la que encontramos una copia en un sitio oficial (del Ayuntamiento o del Congreso del Estado), te damos el enlace al
+            documento y la fecha en que lo comprobamos. Si no encontramos copia oficial, lo decimos. Sol no interpreta las leyes: si
+            necesitas saber qué te exige una norma, consulta el documento o a la dependencia.
+          </p>
+
           <h2>Cuando el portal no publica un dato</h2>
           <p>
             Sol lo dice tal cual («el Ayuntamiento no publica este dato»), te da el teléfono o correo oficial para confirmarlo y te ofrece

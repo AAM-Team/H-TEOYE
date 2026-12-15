@@ -20,7 +20,7 @@ const VACIAS = new Set(
  * «¿cuál es el horario de la tarifa social?» busque «tarifa social».
  */
 const DE_INTENCION = new Set(
-  "requisito requisitos costo costos precio precios cobran cobra vale sale horario horarios hora horas abren cierran atienden telefono telefonos llamar contacto correo whatsapp plazo tarda tardan demora tiempo dias direccion ubicacion oficina oficinas domicilio queda linea internet online web pagina digital".split(
+  "requisito requisitos costo costos precio precios cobran cobra vale sale horario horarios hora horas abren cierran atienden telefono telefonos llamar contacto correo whatsapp plazo tarda tardan demora tiempo dias direccion ubicacion oficina oficinas domicilio queda linea internet online web pagina digital fundamento fundamentos ley leyes reglamento reglamentos norma normas articulo articulos basa base sustento marco juridico".split(
     " ",
   ),
 );

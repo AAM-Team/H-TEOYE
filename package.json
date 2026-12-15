@@ -22,6 +22,7 @@
     "asistente:extraer": "node scripts/extraer-tramites.mjs",
     "asistente:indexar": "node scripts/indexar-tramites.mjs",
     "verificar:catalogo": "tsx scripts/verificar-catalogo.ts",
+    "verificar:corpus-legal": "node scripts/verificar-corpus-legal.mjs",
     "revision:visual": "node scripts/revision-visual.mjs",
     "asistente:chat": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/chat.ts",
     "asistente:examen": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/examen.ts",

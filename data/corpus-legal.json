@@ -1,0 +1,122 @@
+{
+  "_descripcion": "Normas citadas en el campo «fundamento» del Portal de Trámites con una copia en un sitio oficial (Ayuntamiento de Hermosillo o Congreso del Estado de Sonora). Sólo se lista un documento si se descargó y se comprobó que es un PDF (fecha en 'verificado', huella en 'sha256'). 'patron' es una expresión regular sobre el fundamento sin acentos y en mayúsculas. Lo que no tiene copia oficial verificada está en 'sinFuenteOficial'. Se vuelve a comprobar con `npm run verificar:corpus-legal`. Sólo se incluyen normas que cita al menos una ficha.",
+  "documentos": [
+    {
+      "id": "reglamento-construccion",
+      "nombre": "Reglamento de Construcción de Hermosillo",
+      "ambito": "municipal",
+      "patron": "REGLAMENTO DE CONSTRUCCION",
+      "url": "https://pmt.hermosillo.gob.mx/uploads/REGLAMENTO%20CONSTRUCCION.pdf",
+      "sitio": "Plataforma Municipal de Transparencia (Ayuntamiento de Hermosillo)",
+      "paginas": 46,
+      "ultimaReforma": "2026-05-18",
+      "verificado": "2026-12-15",
+      "sha256": "4d30a167d4eb200d"
+    },
+    {
+      "id": "reglamento-transito",
+      "nombre": "Reglamento de Tránsito Municipal de Hermosillo",
+      "ambito": "municipal",
+      "patron": "REGLAMENTO DE TRANSITO",
+      "url": "https://pmt.hermosillo.gob.mx/uploads/REGLAMENTO%20DE%20TRANSITO%20MUNICIPAL.pdf",
+      "sitio": "Plataforma Municipal de Transparencia (Ayuntamiento de Hermosillo)",
+      "paginas": 46,
+      "ultimaReforma": "2026-11-17",
+      "verificado": "2026-12-15",
+      "sha256": "2ec4523e01fa049e"
+    },
+    {
+      "id": "reglamento-ecologia",
+      "nombre": "Reglamento de Ecología y Protección al Ambiente de Hermosillo",
+      "ambito": "municipal",
+      "patron": "REGLAMENTO DE ECOLOGIA",
+      "url": "https://pruebastransparencia.hermosillo.gob.mx/uploads/REGLAMENTO%20DE%20ECOLOGiA%20Y%20PROTECCION%20AL%20AMBIENTE%20DEL%20MUNICIPIO%20DE%20HERMOSILLO.pdf",
+      "sitio": "Portal de transparencia del Ayuntamiento de Hermosillo",
+      "paginas": 98,
+      "ultimaReforma": null,
+      "verificado": "2026-12-15",
+      "sha256": "954c618c06046c73"
+    },
+    {
+      "id": "reglamento-publicidad-exterior",
+      "nombre": "Reglamento de Publicidad Exterior para el Municipio de Hermosillo",
+      "ambito": "municipal",
+      "patron": "REGLAMENTO DE PUBLICIDAD EXTERIOR",
+      "url": "https://www.hermosillo.gob.mx/download.aspx?file=16REGLAMENTO%20DE%20PUBLICIDAD%20EXTERIOR.pdf&r=/transparencia2014\\archivos\\leyes\\",
+      "sitio": "Sitio del Ayuntamiento de Hermosillo",
+      "paginas": 20,
+      "ultimaReforma": null,
+      "nota": "El documento indica su publicación en el Boletín Oficial del 25 de septiembre de 2008; puede no incluir reformas posteriores.",
+      "verificado": "2026-12-15",
+      "sha256": "7d71fc18544ebfa2"
+    },
+    {
+      "id": "reglamento-comercio-oficios",
+      "nombre": "Reglamento de Comercio y Oficios en la Vía Pública",
+      "ambito": "municipal",
+      "patron": "REGLAMENTO DE COMERCIO Y OFICIOS",
+      "url": "https://www.hermosillo.gob.mx/download.aspx?file=reglamentocomercioyoficios.pdf&r=transparencia2014\\archivos\\leyes\\",
+      "sitio": "Sitio del Ayuntamiento de Hermosillo",
+      "paginas": 21,
+      "ultimaReforma": null,
+      "nota": "Copia antigua del sitio del Ayuntamiento; puede no incluir reformas recientes.",
+      "verificado": "2026-12-15",
+      "sha256": "77c651151125656e"
+    },
+    {
+      "id": "ley-ingresos-2026",
+      "nombre": "Ley de Ingresos y Presupuesto de Ingresos para el Ejercicio Fiscal 2026 del Ayuntamiento de Hermosillo",
+      "ambito": "municipal",
+      "patron": "LEY [^.]{0,40}DE INGRESOS[^.]{0,160}2026",
+      "url": "https://gestion.api.congresoson.gob.mx/assets/archivos/2025/12/3b0Kq8PxVylskTQ__I61MnU1Iark7Wk.pdf",
+      "sitio": "Congreso del Estado de Sonora",
+      "paginas": 188,
+      "ultimaReforma": null,
+      "verificado": "2026-12-15",
+      "sha256": "6de7834db58e38b7"
+    },
+    {
+      "id": "ley-gobierno-administracion-municipal",
+      "nombre": "Ley de Gobierno y Administración Municipal del Estado de Sonora",
+      "ambito": "estatal",
+      "patron": "LEY DE GOBIERNO Y ADMINISTRACION MUNICIPAL",
+      "url": "https://www.hermosillo.gob.mx/refinanciamiento/Ley%20de%20Gobierno%20y%20Adminsitraci%C3%B3n%20Municipal%20del%20Estado%20de%20Sonora.pdf",
+      "sitio": "Sitio del Ayuntamiento de Hermosillo",
+      "paginas": 146,
+      "ultimaReforma": "2019-06-13",
+      "nota": "La copia indica como última reforma el 13 de junio de 2019; puede haber reformas posteriores.",
+      "verificado": "2026-12-15",
+      "sha256": "aadd7d2a027be281"
+    }
+  ],
+  "sinFuenteOficial": [
+    {
+      "nombre": "Reglamento Interior de la Administración Pública Municipal Directa del Ayuntamiento de Hermosillo",
+      "motivo": "No se encontró una copia en un sitio oficial (sólo en sitios de terceros)."
+    },
+    {
+      "nombre": "Reglamento de la Prestación y Uso de los Servicios Públicos de Agua Potable, Drenaje, Alcantarillado, Tratamiento y Disposición de Aguas Residuales de Hermosillo",
+      "motivo": "La ficha del Orden Jurídico Nacional no respondió al verificar; no se encontró copia en el sitio de Agua de Hermosillo."
+    },
+    {
+      "nombre": "Reglamento Interior del Sistema para el Desarrollo Integral de la Familia (DIF) de Hermosillo",
+      "motivo": "No se encontró una copia en un sitio oficial."
+    },
+    {
+      "nombre": "Reglamento de Catastro para el Municipio de Hermosillo",
+      "motivo": "No se encontró una copia en un sitio oficial."
+    },
+    {
+      "nombre": "Leyes de Ingresos de ejercicios anteriores (2024, 2025, Ley número 209, Ley número 126)",
+      "motivo": "Sólo se indexó la de 2026. Las fichas que citan años anteriores muestran el fundamento tal cual, sin documento."
+    },
+    {
+      "nombre": "Leyes estatales citadas (Ley de Agua del Estado de Sonora, Ley de Asistencia Social, Ley de los Derechos de Niñas, Niños y Adolescentes, Ley de los Adultos Mayores, Ley de Ordenamiento Territorial y Desarrollo Urbano, Ley del Equilibrio Ecológico, entre otras)",
+      "motivo": "El portal del Congreso del Estado carga su lista con JavaScript y reCAPTCHA; no se pudo obtener cada enlace de forma verificable."
+    },
+    {
+      "nombre": "Reglamentos de Espectáculos Públicos, Establecimientos Mercantiles, Bomberos y Ordenamiento",
+      "motivo": "No se encontró una copia en un sitio oficial en esta revisión."
+    }
+  ]
+}

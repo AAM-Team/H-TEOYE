@@ -2,6 +2,7 @@ import base from "./tramites-hermosillo.json";
 import { DEPENDENCIAS } from "@/lib/catalogo/dependencias";
 import { nombreDependenciaLegible, nombreLegible, normalizarTexto, rutaEvaluacion, textoLegible } from "@/lib/catalogo/reglas";
 import equivalencias from "@/lib/catalogo/equivalencias.json";
+import { fundamentoDe, type FundamentoLegal } from "./fundamento";
 
 /**
  * Catálogo del asistente: los trámites del Portal de Trámites del Ayuntamiento, tal como los extrae
@@ -75,6 +76,7 @@ export const CAMPOS = {
   domicilio: "la dirección de la oficina",
   correo: "el correo de contacto",
   vigencia: "la vigencia",
+  fundamento: "el fundamento legal",
 } as const;
 export type Campo = keyof typeof CAMPOS;
 export const LISTA_CAMPOS = Object.keys(CAMPOS) as Campo[];
@@ -122,6 +124,8 @@ export type Fuente = {
   enlaceOficial: string;
   evaluar: string;
   consultado: string;
+  /** Fundamento legal publicado por el portal y documentos oficiales que cita (data/corpus-legal.json). */
+  fundamento?: FundamentoLegal | null;
 };
 
 export function fuenteDe(t: Tramite): Fuente {
@@ -132,6 +136,7 @@ export function fuenteDe(t: Tramite): Fuente {
     enlaceOficial: t.enlaceOficial || FUENTE_TRAMITES,
     evaluar: rutaEvaluacion(t.clave),
     consultado: fechaLegible(),
+    fundamento: fundamentoDe(t),
   };
 }
 
@@ -155,6 +160,7 @@ export function fichaParaModelo(t: Tramite) {
     `Teléfono: ${tieneDato(t, "telefono") ? t.telefono : "NO PUBLICADO"}`,
     tieneDato(t, "correo") && `Correo: ${t.correo}`,
     t.enlaceEnLinea && `Hacerlo en línea: ${t.enlaceEnLinea}`,
+    `Fundamento legal (publicado por el portal): ${tieneDato(t, "fundamento") ? (t.fundamento ?? "").slice(0, 700) : "NO PUBLICADO"}`,
     `Evaluar este trámite en H-TEOYE: ${rutaEvaluacion(t.clave)}`,
     slug && `Evaluar otro trámite de esta dependencia: /dependencias/${slug}`,
   ];

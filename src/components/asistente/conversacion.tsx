@@ -461,6 +461,30 @@ function TarjetaFuentes({ fuentes }: { fuentes: RespuestaAsistente["fuentes"] })
               <ClipboardCheck className="size-3" aria-hidden="true" /> Evaluar este trámite
             </Link>
           </div>
+          {fuente.fundamento && (
+            <details className="mt-2 rounded-lg border border-border/70 px-3 py-2">
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-navy">Fundamento legal</summary>
+              <p className="mt-1 text-muted-foreground">Como lo publica el portal: {fuente.fundamento.texto}</p>
+              {fuente.fundamento.documentos.length > 0 ? (
+                <ul className="mt-2 space-y-1">
+                  {fuente.fundamento.documentos.map((d) => (
+                    <li key={d.id}>
+                      <a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-teal-ink underline underline-offset-2">
+                        {d.nombre} <ExternalLink className="size-3" aria-hidden="true" />
+                        <span className="sr-only">(documento oficial, se abre en otra pestaña)</span>
+                      </a>
+                      <span className="block text-muted-foreground">
+                        {d.sitio} · verificado el {d.verificado}
+                        {d.nota ? `. ${d.nota}` : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-muted-foreground">No encontramos una copia oficial verificada de estas normas.</p>
+              )}
+            </details>
+          )}
         </div>
       ))}
       <p className="text-muted-foreground">Información consultada el {fuentes[0].consultado} en el Portal de Trámites del Ayuntamiento.</p>

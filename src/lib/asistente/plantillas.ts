@@ -13,6 +13,7 @@ import {
 } from "./catalogo";
 import type { Intencion } from "./intenciones";
 import { montosPublicados, pesos } from "./cobros";
+import { fundamentoDe, textoFundamento } from "./fundamento";
 import { textoLegible } from "@/lib/catalogo/reglas";
 
 /**
@@ -95,6 +96,10 @@ function seccion(t: Tramite, intencion: Intencion): Seccion {
     case "donde":
       if (!tieneDato(t, "domicilio")) return { texto: fraseFaltante(t, "domicilio"), faltante: "domicilio" };
       return { texto: `**Dónde:** ${direccionLegible(t.domicilio)} (${nombreDependencia(t)})` };
+    case "fundamento": {
+      const f = fundamentoDe(t);
+      return f ? { texto: textoFundamento(f) } : { texto: fraseFaltante(t, "fundamento"), faltante: "fundamento" };
+    }
     case "en_linea":
       if (t.enlaceEnLinea) {
         const hdigital = t.enlaceEnLinea.startsWith(URL_HDIGITAL);
