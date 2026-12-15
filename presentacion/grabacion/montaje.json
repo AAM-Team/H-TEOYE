@@ -1,0 +1,403 @@
+{
+ "_nota": "Corte de cada toma cruda: desde/hasta en segundos del video crudo, velocidad (1 = tiempo real), segundo del póster (en el clip final; negativo = desde el final) y entorno donde se grabó. «camara»: puntos [segundo, centroX, centroY, zoom] en fracciones del cuadro; entre puntos hay un movimiento suave (smoothstep). «movil»: se recorta el área útil 390×844 (Playwright graba el teléfono en la esquina de un lienzo 780×1688).",
+ "tomas": {
+  "cartel-qr": {
+   "desde": 1.5,
+   "hasta": 10.8,
+   "velocidad": 1.3,
+   "poster": -0.5,
+   "entorno": "producción",
+   "camara": [
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     0.6,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     1.6,
+     0.45,
+     0.33,
+     1.6
+    ],
+    [
+     5.3,
+     0.45,
+     0.33,
+     1.6
+    ],
+    [
+     6.0,
+     0.66,
+     0.5,
+     1.25
+    ]
+   ]
+  },
+  "ciudadania": {
+   "desde": 1.5,
+   "hasta": 24.0,
+   "velocidad": 1.8,
+   "poster": 7.6,
+   "entorno": "preview",
+   "movil": true
+  },
+  "sol-texto": {
+   "desde": 6.6,
+   "hasta": 22.8,
+   "velocidad": 1.6,
+   "poster": -0.5,
+   "entorno": "producción",
+   "camara": [
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     0.7,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     1.7,
+     0.7,
+     0.6,
+     1.65
+    ]
+   ]
+  },
+  "sol-ia": {
+   "desde": 5.5,
+   "hasta": 26.8,
+   "velocidad": 1.8,
+   "poster": -0.5,
+   "entorno": "producción",
+   "camara": [
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     0.7,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     1.7,
+     0.7,
+     0.6,
+     1.65
+    ]
+   ]
+  },
+  "sol-completa": {
+   "desde": 1.5,
+   "hasta": 18.9,
+   "velocidad": 1.3,
+   "poster": -0.5,
+   "entorno": "producción",
+   "camara": [
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     3.8,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     4.8,
+     0.7,
+     0.6,
+     1.65
+    ],
+    [
+     6.3,
+     0.7,
+     0.6,
+     1.65
+    ],
+    [
+     7.0,
+     0.44,
+     0.33,
+     1.5
+    ]
+   ]
+  },
+  "sol-archivo": {
+   "desde": 7.4,
+   "hasta": 31.3,
+   "velocidad": 2.1,
+   "poster": -0.5,
+   "entorno": "producción",
+   "camara": [
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     1.2,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     2.2,
+     0.7,
+     0.6,
+     1.65
+    ]
+   ]
+  },
+  "sol-cobro": {
+   "desde": 5.9,
+   "hasta": 29.9,
+   "velocidad": 2.0,
+   "poster": -0.8,
+   "entorno": "preview",
+   "camara": [
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     0.7,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     1.7,
+     0.7,
+     0.6,
+     1.65
+    ],
+    [
+     8.4,
+     0.7,
+     0.6,
+     1.65
+    ],
+    [
+     9.6,
+     0.42,
+     0.55,
+     1.9
+    ]
+   ]
+  },
+  "datos": {
+   "desde": 1.5,
+   "hasta": 24.3,
+   "velocidad": 1.6,
+   "poster": 6.0,
+   "entorno": "producción",
+   "camara": [
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     0.6,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     1.6,
+     0.5,
+     0.4,
+     1.4
+    ],
+    [
+     8.6,
+     0.5,
+     0.4,
+     1.4
+    ],
+    [
+     9.4,
+     0.5,
+     0.58,
+     1.5
+    ]
+   ]
+  },
+  "coordinacion": {
+   "desde": 1.5,
+   "hasta": 20.1,
+   "velocidad": 1.3,
+   "poster": 2.0,
+   "entorno": "producción",
+   "camara": [
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     0.8,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     1.8,
+     0.57,
+     0.5,
+     1.5
+    ],
+    [
+     4.4,
+     0.57,
+     0.5,
+     1.5
+    ],
+    [
+     5.1,
+     0.5,
+     0.5,
+     1.2
+    ],
+    [
+     6.6,
+     0.5,
+     0.5,
+     1.2
+    ],
+    [
+     7.3,
+     0.55,
+     0.28,
+     1.8
+    ],
+    [
+     10.4,
+     0.55,
+     0.28,
+     1.8
+    ],
+    [
+     11.1,
+     0.55,
+     0.3,
+     1.6
+    ]
+   ]
+  },
+  "responsable": {
+   "desde": 2.3,
+   "hasta": 25.7,
+   "velocidad": 1.7,
+   "poster": -0.5,
+   "entorno": "producción",
+   "camara": [
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     0.8,
+     0.45,
+     0.3,
+     1.8
+    ],
+    [
+     4.3,
+     0.45,
+     0.3,
+     1.8
+    ],
+    [
+     5.0,
+     0.55,
+     0.45,
+     1.7
+    ],
+    [
+     11.9,
+     0.55,
+     0.45,
+     1.7
+    ],
+    [
+     12.7,
+     0.42,
+     0.38,
+     2.0
+    ]
+   ]
+  },
+  "validar": {
+   "desde": 1.5,
+   "hasta": 17.0,
+   "velocidad": 1.1,
+   "poster": -0.5,
+   "entorno": "producción",
+   "camara": [
+    [
+     0,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     0.6,
+     0.5,
+     0.5,
+     1.0
+    ],
+    [
+     1.6,
+     0.41,
+     0.38,
+     2.0
+    ],
+    [
+     8.4,
+     0.41,
+     0.38,
+     2.0
+    ],
+    [
+     9.2,
+     0.5,
+     0.72,
+     1.8
+    ]
+   ]
+  }
+ }
+}
