@@ -74,15 +74,19 @@ describe("validarAudio", () => {
 });
 
 describe("capacidades y permisos", () => {
-  it("todo viene apagado salvo que se encienda con «1»", () => {
-    expect(vozActiva({})).toBe(false);
-    expect(archivosActivos({ ASISTENTE_ARCHIVOS: "true" })).toBe(false);
+  it("voz y archivos vienen encendidos y se apagan con «0»", () => {
+    // Encendidas por omisión; se apagan sólo con «0» o con el interruptor general.
+    expect(vozActiva({})).toBe(true);
+    expect(archivosActivos({})).toBe(true);
+    expect(vozActiva({ ASISTENTE_VOZ: "0" })).toBe(false);
+    expect(archivosActivos({ ASISTENTE_ARCHIVOS: "0" })).toBe(false);
     expect(vozActiva({ ASISTENTE_VOZ: "1", ASISTENTE_DESACTIVADO: "1" })).toBe(false);
     expect(archivosActivos({ ASISTENTE_ARCHIVOS: "1" })).toBe(true);
   });
 
   it("el micrófono sólo se abre para el propio sitio y si la voz está activa", () => {
-    expect(politicaPermisos({})).toContain("microphone=()");
+    expect(politicaPermisos({ ASISTENTE_VOZ: "0" })).toContain("microphone=()");
+    expect(politicaPermisos({})).toContain("microphone=(self)");
     expect(politicaPermisos({ ASISTENTE_VOZ: "1" })).toContain("microphone=(self)");
     expect(politicaPermisos({ ASISTENTE_VOZ: "1" })).toContain("camera=()");
   });
@@ -170,5 +174,18 @@ describe("lectura de archivos: la IA sólo extrae, las reglas deciden", () => {
     const eventos: Evento[] = [];
     for await (const e of responderArchivo({ bytes: PNG, tipo: "image/png" }, p)) eventos.push(e);
     expect(textoDe(eventos)).toMatch(/No puedo procesar este archivo/);
+  });
+});
+
+describe("moderación de voz y archivos", async () => {
+  const { moderarTexto } = await import("@/lib/asistente/moderacion");
+  it("bloquea amenazas, insultos graves y contenido sexual", () => {
+    expect(moderarTexto("te voy a matar")).toEqual({ ok: false, motivo: "amenaza" });
+    expect(moderarTexto("hijo de puta")).toMatchObject({ ok: false });
+    expect(moderarTexto("mándame porno")).toMatchObject({ ok: false, motivo: "sexual" });
+  });
+  it("deja pasar quejas legítimas y preguntas de trámites", () => {
+    expect(moderarTexto("me trataron muy mal en ventanilla, es una corrupción").ok).toBe(true);
+    expect(moderarTexto("cuánto cuesta el permiso de demolición").ok).toBe(true);
   });
 });

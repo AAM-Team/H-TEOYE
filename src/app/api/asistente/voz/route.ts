@@ -2,6 +2,7 @@ import { validarAudio } from "@/lib/asistente/archivos";
 import { LIMITE_AUDIO_BYTES, vozActiva } from "@/lib/asistente/capacidades";
 import { proveedorActivo } from "@/lib/asistente/llm";
 import { leerCuerpoLimitado } from "@/lib/red/cuerpo";
+import { MENSAJE_MODERACION, moderarTexto } from "@/lib/asistente/moderacion";
 import { redactarDatosPersonales } from "@/lib/validaciones/datos-personales";
 import { LIMITES_AUDIO, aplicarLimites, rechazoComun, respuestaError } from "../comun";
 
@@ -36,6 +37,8 @@ export async function POST(req: Request) {
   try {
     const texto = await proveedor.transcribir({ bytes, tipo: v.tipo }, AbortSignal.any([req.signal, AbortSignal.timeout(45_000)]));
     const limpio = redactarDatosPersonales(texto.replace(/\s+/g, " ").trim().slice(0, 1000)).texto;
+    // Moderación antes de devolver el texto: no se muestra ni se guarda lo que la incumple.
+    if (!moderarTexto(limpio).ok) return respuestaError(MENSAJE_MODERACION, 422);
     return Response.json({ texto: limpio }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     console.warn("[voz] no se pudo transcribir:", (e as Error).message.slice(0, 160));

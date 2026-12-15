@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { politicaPermisos } from "@/lib/asistente/capacidades";
 
 /**
- * Permissions-Policy calculada en cada petición: el micrófono sólo se habilita para este sitio cuando
- * ASISTENTE_VOZ=1, sin volver a compilar. El resto de las cabeceras de seguridad sigue en next.config.ts.
+ * Permissions-Policy calculada en cada petición: el micrófono se habilita para este sitio salvo con
+ * ASISTENTE_VOZ=0, sin volver a compilar. El resto de las cabeceras de seguridad sigue en next.config.ts.
  */
 export function proxy() {
   const respuesta = NextResponse.next();

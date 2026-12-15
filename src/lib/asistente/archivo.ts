@@ -1,10 +1,12 @@
 import { z } from "zod";
-import { fuenteDe, nombreTramite, type Tramite } from "./catalogo";
+import { fichaParaModelo, fuenteDe, nombreTramite, type Tramite } from "./catalogo";
 import { confianzaDe } from "./busqueda";
 import { compararCobro, explicarComparacion, montosPublicados } from "./cobros";
 import type { Evento } from "./eventos";
 import type { Adjunto, LlmProvider } from "./llm/tipos";
+import { MENSAJE_MODERACION, moderarTexto } from "./moderacion";
 import { respuestaDirecta } from "./plantillas";
+import { verificarRespuesta } from "./verificar-cifras";
 import { URL_DENUNCIAS } from "./catalogo";
 import { redactarDatosPersonales } from "@/lib/validaciones/datos-personales";
 
@@ -134,7 +136,29 @@ export async function* responderArchivo(adjunto: Adjunto, proveedor: LlmProvider
     yield { t: "texto", v: "No pude interpretar el contenido del archivo. Escríbeme qué dice el documento y te ayudo." };
     return;
   }
+  // Moderación de lo que se leyó (concepto y nombre del trámite) antes de responder.
+  if (!moderarTexto([x.tramite ?? "", ...x.conceptos.map((c) => c.concepto)].join(" ")).ok) {
+    yield { t: "texto", v: MENSAJE_MODERACION };
+    yield { t: "meta", modo: "rechazo", intenciones: [], confianza: "ninguna", eliminadas: 0, ms: Date.now() - inicio };
+    return;
+  }
   const r = respuestaDeExtraccion(x);
-  yield* r.eventos;
-  yield { t: "meta", modo: "directa", intenciones: [], confianza: r.tramite ? "alta" : "ninguna", eliminadas: 0, ms: Date.now() - inicio };
+  // Misma verificación de cifras que el chat: sólo pueden aparecer cifras de la ficha oficial o leídas del archivo.
+  const contexto = [
+    ...(r.tramite ? [fichaParaModelo(r.tramite), r.tramite.costo, r.tramite.horario, r.tramite.telefono, r.tramite.plazo] : []),
+    ...x.conceptos.map((c) => `${c.concepto} ${c.monto != null ? pesos(c.monto) : ""}`),
+    x.total != null ? pesos(x.total) : "",
+  ];
+  let eliminadas = 0;
+  for (const e of r.eventos) {
+    if (e.t !== "texto") {
+      yield e;
+      continue;
+    }
+    const v = verificarRespuesta(e.v, contexto);
+    eliminadas += v.eliminadas.length;
+    if (v.texto.trim()) yield { t: "texto", v: e.v.match(/^\s*/)![0] + v.texto.trimStart() };
+  }
+  if (eliminadas) yield { t: "texto", v: "\n\n_Quité de esta respuesta un dato que no pude comprobar. Revisa la ficha con el enlace de abajo._" };
+  yield { t: "meta", modo: "directa", intenciones: [], confianza: r.tramite ? "alta" : "ninguna", eliminadas, ms: Date.now() - inicio };
 }

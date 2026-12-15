@@ -122,12 +122,12 @@ verdad faltan.
 - **Pruebas**: `tests/componentes/asistente.test.tsx` (Testing Library + jsdom) y `npm run revision:asistente`
   (Playwright + axe, 25 comprobaciones).
 
-## Voz y archivos (experimentales, apagados por defecto)
+## Voz y archivos (encendidos por omisión)
 
 | Variable | Qué enciende |
 |---|---|
-| `ASISTENTE_VOZ=1` | Botón de micrófono y `Permissions-Policy: microphone=(self)` (calculada en `src/proxy.ts`, sin recompilar) |
-| `ASISTENTE_ARCHIVOS=1` | Botón de adjuntar (requiere clave de IA) |
+| `ASISTENTE_VOZ` (`0` apaga) | Botón de micrófono y `Permissions-Policy: microphone=(self)` (calculada en `src/proxy.ts`, sin recompilar) |
+| `ASISTENTE_ARCHIVOS` (`0` apaga) | Botón de adjuntar (sin clave de IA se oculta) |
 | `ASISTENTE_ARCHIVOS_MB` | Tamaño máximo del archivo (por defecto 5, entre 1 y 10) |
 
 `GET /api/asistente/capacidades` le dice al widget qué mostrar. «Escuchar» (speechSynthesis) no necesita nada y
@@ -159,6 +159,12 @@ páginas, uno por mensaje.
 Nada se escribe en disco ni en la base de datos (lo comprueba `tests/asistente/rutas-adjuntos.test.ts` con espías
 sobre `fs` y la base de datos). Límites propios por IP: 5 por hora y 10 por día, más un tope global diario. El
 historial sólo registra «📎 Archivo adjunto», nunca el nombre del archivo.
+
+**Moderación** (`moderacion.ts`): la transcripción y lo que se lee de un archivo pasan por reglas fijas (amenazas,
+violencia, insultos graves, contenido sexual) antes de responder; si las incumple, Sol no muestra el texto y
+responde con un mensaje fijo. Los filtros del proveedor (Gemini `SAFETY`) se suman. La respuesta a un archivo pasa
+por la **misma verificación de cifras** que el chat: sólo pueden aparecer cifras de la ficha oficial o leídas del
+documento.
 
 ## Formato del stream
 

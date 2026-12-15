@@ -1,8 +1,8 @@
 /**
  * Prueba en navegador real de la voz y los archivos (Playwright + axe). El sitio debe correr con
- * ASISTENTE_VOZ=1 y ASISTENTE_ARCHIVOS=1 (y clave de IA para leer el archivo de verdad).
+ * voz y archivos encendidos (lo están por omisión) y clave de IA para leer el archivo de verdad.
  *
- *   ASISTENTE_VOZ=1 ASISTENTE_ARCHIVOS=1 npm start
+ *   npm start
  *   npm run revision:voz-archivos -- --sitio http://localhost:3000
  *
  * Comprueba: botones visibles; aviso de privacidad del dictado la primera vez; estados del micrófono con un

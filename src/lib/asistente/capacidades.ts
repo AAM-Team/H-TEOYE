@@ -1,16 +1,15 @@
 /**
- * Funciones experimentales del asistente, controladas por variables de entorno. Todas vienen apagadas: sólo se
- * encienden con «1». Se leen al recibir cada petición (no al compilar), así que se pueden cambiar sin volver a
- * desplegar el código.
+ * Funciones de entrada por voz y por archivo, controladas por variables de entorno. Están ENCENDIDAS por omisión y
+ * se apagan con «0». Además necesitan un proveedor de IA con clave: sin clave, el widget oculta los botones de
+ * transcripción y de adjuntar (el dictado del navegador sigue disponible si la voz está encendida). Se leen al
+ * recibir cada petición (no al compilar), así que se pueden cambiar sin volver a desplegar el código.
  *
- *   ASISTENTE_VOZ=1          Abre el micrófono (Permissions-Policy microphone=(self)) para dictar. Usa el
- *                            reconocimiento de voz del navegador y, si no existe, una grabación corta que se
- *                            transcribe con el proveedor de IA (requiere clave).
- *   ASISTENTE_ARCHIVOS=1     Permite adjuntar una imagen (JPEG, PNG, WebP) o un PDF corto (requiere clave).
+ *   ASISTENTE_VOZ=0          Cierra el micrófono (Permissions-Policy microphone=()) y oculta el dictado.
+ *   ASISTENTE_ARCHIVOS=0     Oculta el botón de adjuntar imagen (JPEG, PNG, WebP) o PDF corto.
  *   ASISTENTE_ARCHIVOS_MB    Tamaño máximo del archivo en MB (por defecto 5, entre 1 y 10).
+ *   ASISTENTE_DESACTIVADO=1  Apaga todo el asistente, incluidas estas funciones.
  * Leer en voz alta (speechSynthesis del navegador) no necesita permisos ni servidor: siempre está disponible.
  */
-
 export const LIMITE_AUDIO_SEGUNDOS = 30;
 /** 30 s de Opus/AAC caben de sobra en 1 MB. */
 export const LIMITE_AUDIO_BYTES = 1024 * 1024;
@@ -18,11 +17,11 @@ export const LIMITE_AUDIO_BYTES = 1024 * 1024;
 export type Entorno = Record<string, string | undefined>;
 
 export function vozActiva(e: Entorno = process.env) {
-  return e.ASISTENTE_VOZ === "1" && e.ASISTENTE_DESACTIVADO !== "1";
+  return e.ASISTENTE_VOZ !== "0" && e.ASISTENTE_DESACTIVADO !== "1";
 }
 
 export function archivosActivos(e: Entorno = process.env) {
-  return e.ASISTENTE_ARCHIVOS === "1" && e.ASISTENTE_DESACTIVADO !== "1";
+  return e.ASISTENTE_ARCHIVOS !== "0" && e.ASISTENTE_DESACTIVADO !== "1";
 }
 
 export function limiteArchivoBytes(e: Entorno = process.env) {
