@@ -1,7 +1,8 @@
 import "server-only";
 import base from "./tramites-hermosillo.json";
 import indiceEmbeddings from "./embeddings-tramites.json";
-import catalogoEvaluable from "../../../prisma/catalogo/tramites.json";
+import { DEPENDENCIAS } from "@/lib/catalogo/dependencias";
+import { rutaEvaluacion } from "@/lib/catalogo/reglas";
 import { DIMENSIONES, MODELO_EMBEDDINGS, calcularEmbeddings, geminiConfigurado } from "./gemini";
 
 /**
@@ -24,32 +25,10 @@ export const URL_HDIGITAL = "https://hdigital.hermosillo.gob.mx/";
 
 const TRAMITES: Tramite[] = base.tramites;
 
-/* ---------- Dependencias que H-TEOYE permite evaluar ---------- */
+/* ---------- Evaluación en H-TEOYE ---------- */
 
-const ALIAS_SLUG: Record<string, string> = { "ordenamiento-desarrollo-urbano": "ordenamiento-y-desarrollo-urbano" };
-
-/** Nombre de la dependencia en el portal oficial → slug de H-TEOYE. */
-const DEPENDENCIA_A_SLUG: Record<string, string> = {
-  "TESORERIA MUNICIPAL": "tesoreria-municipal",
-  "AGUA DE HERMOSILLO": "agua-de-hermosillo",
-  "DIRECCIÓN GENERAL DE ORDENAMIENTO Y DESARROLLO URBANO": "ordenamiento-y-desarrollo-urbano",
-  "SEGURIDAD PÚBLICA": "seguridad-publica-transito",
-  "DIF HERMOSILLO": "dif-hermosillo",
-};
-
-export const EVALUABLES = catalogoEvaluable.dependencias.map((d) => ({
-  slug: ALIAS_SLUG[d.id] ?? d.id,
-  nombre: d.nombre,
-  tramites: d.tramites.map((t) => ({ clave: t.id, nombre: t.nombre })),
-}));
-
-export function textoEvaluables() {
-  return EVALUABLES.map(
-    (d) =>
-      `- ${d.nombre} → elegir trámite: /dependencias/${d.slug}\n` +
-      d.tramites.map((t) => `  · ${t.nombre} → evaluar directo: /evaluar/clave/${t.clave}`).join("\n"),
-  ).join("\n");
-}
+/** Nombre de la dependencia en el portal oficial → slug de H-TEOYE. Todos los trámites se pueden evaluar. */
+const DEPENDENCIA_A_SLUG = new Map(DEPENDENCIAS.map((d) => [d.portal, d.slug]));
 
 /* ---------- Normalización y BM25 ---------- */
 
@@ -172,7 +151,7 @@ export async function recuperar(consulta: string, limite = 6): Promise<Tramite[]
 
 /** Ficha de un trámite en texto, lista para el contexto del modelo. */
 export function fichaTramite(t: Tramite) {
-  const slug = DEPENDENCIA_A_SLUG[t.dependencia];
+  const slug = DEPENDENCIA_A_SLUG.get(t.dependencia);
   const lineas = [
     `### ${t.nombre} (${t.clave})`,
     `Dependencia: ${t.dependencia}`,
@@ -190,7 +169,8 @@ export function fichaTramite(t: Tramite) {
     t.telefono && `Teléfono: ${t.telefono}`,
     t.correo && `Correo: ${t.correo}`,
     t.enlaceEnLinea && `Hacerlo en línea: ${t.enlaceEnLinea}`,
-    slug && `Esta dependencia se puede evaluar en H-TEOYE: /dependencias/${slug}`,
+    `Evaluar este trámite en H-TEOYE: ${rutaEvaluacion(t.clave)}`,
+    slug && `Evaluar otro trámite de esta dependencia: /dependencias/${slug}`,
   ];
   return lineas.filter(Boolean).join("\n");
 }
