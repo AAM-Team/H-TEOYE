@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Compilación local de producción (distDir fuera de Vercel) y PostgreSQL integrado.
+    ".next-production/**",
+    ".local/**",
   ]),
 ]);
 
