@@ -56,7 +56,11 @@ beforeEach(() => {
   window.requestAnimationFrame = ((f: FrameRequestCallback) => (f(0), 0)) as typeof window.requestAnimationFrame;
   Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
   Element.prototype.scrollIntoView = vi.fn();
-  global.fetch = vi.fn(async () => respuestaNdjson()) as unknown as typeof fetch;
+  global.fetch = vi.fn(async (url: string) =>
+    String(url).endsWith("/capacidades")
+      ? Response.json({ voz: false, transcripcion: false, archivos: false, maxArchivoBytes: 0, maxAudioSegundos: 30 })
+      : respuestaNdjson(),
+  ) as unknown as typeof fetch;
 });
 afterEach(cleanup);
 
@@ -127,11 +131,11 @@ describe("conversación", () => {
     const u = userEvent.setup();
     montar();
     await u.click(screen.getByRole("button", { name: /Abrir asistente/ }));
-    await u.click(screen.getByRole("button", { name: "¿Puedo pagar el agua en línea?" }));
+    await u.click(screen.getByRole("button", { name: "Requisitos para el tarjetón de discapacidad" }));
     await screen.findByText("Fuente: Tarifa social");
     expect(screen.getByRole("link", { name: /Evaluar este trámite/ })).toHaveAttribute("href", "/evaluar/clave/HMO-00061");
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Sol respondió: El trámite cuesta $113.14."));
-    const [, opciones] = vi.mocked(global.fetch).mock.calls[0] as [string, RequestInit];
+    const [, opciones] = vi.mocked(global.fetch).mock.calls.find((c) => String(c[0]) === "/api/asistente") as [string, RequestInit];
     expect((opciones.headers as Record<string, string>)["x-hteoye-asistente"]).toBe("1");
   });
 

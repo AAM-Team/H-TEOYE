@@ -29,6 +29,7 @@ export function AsistenteFlotante() {
   const ventana = useRef<HTMLElement>(null);
   const conversacion = useRef<ConversacionHandle>(null);
   const boton = useRef<HTMLButtonElement>(null);
+  const devolverFoco = useRef(false);
   const idTitulo = useId();
 
   useEffect(() => {
@@ -42,10 +43,17 @@ export function AsistenteFlotante() {
   // En móvil el panel no existe: siempre pantalla completa.
   const visible: EstadoAsistente = estado === "panel" && movil ? "completo" : estado;
 
+  // Al cerrar, el foco vuelve al botón que abrió el asistente (después de que React pinte el cambio).
+  useEffect(() => {
+    if (visible === "burbuja" && devolverFoco.current) {
+      devolverFoco.current = false;
+      boton.current?.focus();
+    }
+  }, [visible]);
+
   const cerrar = useCallback(() => {
+    devolverFoco.current = true;
     setEstado("burbuja");
-    // El foco vuelve al botón que abrió el asistente.
-    requestAnimationFrame(() => boton.current?.focus());
   }, []);
 
   // Esc: de pantalla completa al panel (en escritorio) o a cerrar; del panel a cerrar.

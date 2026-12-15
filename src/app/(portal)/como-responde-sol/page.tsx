@@ -69,6 +69,23 @@ export default function ComoRespondeSolPage() {
             </li>
           </ul>
 
+          <h2>Voz, lectura en voz alta y archivos</h2>
+          <ul>
+            <li>
+              <strong>Escuchar:</strong> cada respuesta tiene un botón para oírla. La voz la genera tu propio navegador; no se envía nada.
+            </li>
+            <li>
+              <strong>Dictar</strong> (cuando está activo): tu navegador o el proveedor de inteligencia artificial convierten tu voz en
+              texto. Verás el texto antes de enviarlo. No guardamos el audio ni el texto, y se tachan los datos personales.
+            </li>
+            <li>
+              <strong>Adjuntar una foto o un PDF</strong> (cuando está activo): por ejemplo, un ticket para comparar lo que te cobraron con
+              el costo oficial. La imagen se reduce y se le quitan sus metadatos antes de salir de tu dispositivo. La inteligencia
+              artificial sólo lee montos y conceptos; la comparación la hacen reglas fijas. El archivo no se guarda. Evita subir
+              documentos con tus datos personales.
+            </li>
+          </ul>
+
           <h2>Qué no hace</h2>
           <ul>
             <li>No hace trámites, no cobra, no agenda citas ni recibe documentos.</li>

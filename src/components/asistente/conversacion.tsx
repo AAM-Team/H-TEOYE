@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
-import { CircleHelp, ClipboardCheck, ExternalLink, FileText, Megaphone, SendHorizontal } from "lucide-react";
+import { CircleHelp, ClipboardCheck, ExternalLink, FileText, Megaphone, Mic, Paperclip, SendHorizontal, Square, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Faltante, RespuestaAsistente } from "./flujo";
+import { LeerEnVoz } from "./leer-en-voz";
 import { Markdown } from "./markdown";
+import { TIPOS_ADJUNTO } from "./use-conversacion";
+import { useDictado } from "./use-dictado";
 import type { Conversacion as DatosConversacion, Mensaje } from "./use-conversacion";
 
 const URL_DENUNCIAS = "https://denuncias.hermosillo.gob.mx/";
@@ -17,11 +20,25 @@ export const BIENVENIDA =
 export const SUGERENCIAS = [
   "¿Cuánto cuesta el certificado de no adeudo de predial?",
   "Requisitos para la licencia de funcionamiento",
-  "¿Puedo pagar el agua en línea?",
   "Requisitos para el tarjetón de discapacidad",
   "Me pidieron dinero de más",
-  "Quiero evaluar un trámite",
 ];
+
+const AVISO_VOZ = "sol:aviso-voz";
+const leerBandera = (k: string) => {
+  try {
+    return window.localStorage.getItem(k) === "1";
+  } catch {
+    return false;
+  }
+};
+const guardarBandera = (k: string) => {
+  try {
+    window.localStorage.setItem(k, "1");
+  } catch {
+    // Sin almacenamiento: el aviso se volverá a mostrar la próxima vez.
+  }
+};
 
 /** Distancia (px) al final de la lista para considerar que la persona está «al final». */
 const UMBRAL_FINAL = 80;
@@ -36,8 +53,31 @@ export const Conversacion = forwardRef<ConversacionHandle, { datos: DatosConvers
   { datos, amplia = false, idEntrada = "asistente-entrada" },
   ref,
 ) {
-  const { mensajes, pensando, anuncio, enviar, avisarFaltante } = datos;
+  const { mensajes, pensando, anuncio, enviar, enviarArchivo, avisarFaltante, capacidades } = datos;
   const [borrador, setBorrador] = useState("");
+  const [adjunto, setAdjunto] = useState<File | null>(null);
+  const [errorAdjunto, setErrorAdjunto] = useState("");
+  const [avisoVoz, setAvisoVoz] = useState(false);
+  const selector = useRef<HTMLInputElement>(null);
+  const dictado = useDictado(capacidades, (texto) => setBorrador(texto));
+  const escuchando = dictado.estado === "escuchando" || dictado.estado === "grabando";
+
+  const pulsarMicrofono = () => {
+    if (escuchando) return dictado.detener();
+    if (!leerBandera(AVISO_VOZ)) return setAvisoVoz(true);
+    dictado.iniciar();
+  };
+
+  const elegirArchivo = (f: File | undefined) => {
+    setErrorAdjunto("");
+    if (!f) return;
+    if (!TIPOS_ADJUNTO.includes(f.type)) return setErrorAdjunto("Sólo se aceptan imágenes JPEG, PNG o WebP y archivos PDF.");
+    // Las imágenes se reducen antes de subirlas; el límite se revisa otra vez después de reducirlas.
+    if (f.type === "application/pdf" && capacidades.maxArchivoBytes && f.size > capacidades.maxArchivoBytes) {
+      return setErrorAdjunto(`El archivo pesa más de ${Math.round(capacidades.maxArchivoBytes / 1024 / 1024)} MB.`);
+    }
+    setAdjunto(f);
+  };
   const lista = useRef<HTMLDivElement>(null);
   const entrada = useRef<HTMLTextAreaElement>(null);
   const alFinal = useRef(true);
@@ -51,7 +91,16 @@ export const Conversacion = forwardRef<ConversacionHandle, { datos: DatosConvers
   }, [mensajes, pensando]);
 
   const mandar = (texto: string) => {
-    if (!texto.trim() || pensando) return;
+    if (pensando) return;
+    if (adjunto) {
+      alFinal.current = true;
+      const f = adjunto;
+      setAdjunto(null);
+      if (selector.current) selector.current.value = "";
+      void enviarArchivo(f);
+      return;
+    }
+    if (!texto.trim()) return;
     alFinal.current = true;
     setBorrador("");
     void enviar(texto);
@@ -148,6 +197,60 @@ export const Conversacion = forwardRef<ConversacionHandle, { datos: DatosConvers
               <span className="sr-only">(se abre en otra pestaña)</span>
             </a>
           </div>
+          {avisoVoz && (
+            <div role="alertdialog" aria-labelledby="aviso-voz-titulo" className="mb-2 rounded-xl border border-border bg-background p-3 text-xs leading-relaxed">
+              <p id="aviso-voz-titulo" className="font-semibold text-navy">Antes de dictar</p>
+              <p className="mt-1 text-muted-foreground">
+                Para convertir tu voz en texto, tu navegador o el proveedor de inteligencia artificial procesan el audio. H-TEOYE no guarda
+                el audio ni el texto. Verás lo que entendimos antes de enviarlo. No digas datos personales.
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => (guardarBandera(AVISO_VOZ), setAvisoVoz(false), dictado.iniciar())}
+                  className="presionable min-h-11 rounded-full bg-teal-ink px-4 font-semibold text-white"
+                >
+                  Entendido, dictar
+                </button>
+                <button type="button" onClick={() => setAvisoVoz(false)} className="presionable min-h-11 rounded-full border border-border px-4 font-semibold text-navy">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+          {(escuchando || dictado.estado === "procesando" || dictado.mensaje) && (
+            <p role="status" className={cn("mb-2 text-xs font-medium", dictado.estado === "error" || dictado.estado === "denegado" ? "text-destructive" : "text-teal-ink")}>
+              {dictado.estado === "escuchando" && `Escuchando… (${dictado.segundos} de ${capacidades.maxAudioSegundos} s) Toca el botón cuadrado para terminar.`}
+              {dictado.estado === "grabando" && `Grabando… (${dictado.segundos} de ${capacidades.maxAudioSegundos} s) Toca el botón cuadrado para terminar.`}
+              {dictado.estado === "procesando" && "Convirtiendo tu voz en texto… revísalo antes de enviar."}
+              {(dictado.estado === "error" || dictado.estado === "denegado") && dictado.mensaje}
+            </p>
+          )}
+          {(adjunto || errorAdjunto) && (
+            <div className="mb-2 rounded-xl border border-orange/40 bg-orange-soft p-2.5 text-xs leading-relaxed text-navy">
+              {adjunto && (
+                <p className="flex items-center gap-2 font-semibold">
+                  <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{adjunto.type === "application/pdf" ? "PDF listo para enviar" : "Imagen lista para enviar"}</span>
+                  <button
+                    type="button"
+                    onClick={() => (setAdjunto(null), selector.current && (selector.current.value = ""))}
+                    className="presionable flex size-11 items-center justify-center rounded-full hover:bg-orange/15"
+                    aria-label="Quitar el archivo"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </p>
+              )}
+              {adjunto && <p>Evita subir documentos con tus datos personales; si aparecen, no se guardan. Toca «Enviar».</p>}
+              {errorAdjunto && (
+                <p role="alert" className="font-semibold text-destructive">
+                  {errorAdjunto}
+                </p>
+              )}
+            </div>
+          )}
           <form
             className="flex items-end gap-2"
             onSubmit={(e) => {
@@ -155,6 +258,29 @@ export const Conversacion = forwardRef<ConversacionHandle, { datos: DatosConvers
               mandar(borrador);
             }}
           >
+            {capacidades.archivos && (
+              <>
+                <input
+                  ref={selector}
+                  type="file"
+                  accept={TIPOS_ADJUNTO.join(",")}
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => elegirArchivo(e.target.files?.[0])}
+                />
+                <button
+                  type="button"
+                  onClick={() => selector.current?.click()}
+                  disabled={pensando}
+                  className="presionable flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-teal-ink hover:border-teal disabled:opacity-40"
+                  aria-label="Adjuntar una foto o un PDF"
+                  title="Adjuntar una foto o un PDF"
+                >
+                  <Paperclip className="size-5" aria-hidden="true" />
+                </button>
+              </>
+            )}
             <label htmlFor={idEntrada} className="sr-only">
               Escribe tu pregunta
             </label>
@@ -176,9 +302,25 @@ export const Conversacion = forwardRef<ConversacionHandle, { datos: DatosConvers
               placeholder="Pregunta por un trámite…"
               className="max-h-32 min-h-11 flex-1 resize-none rounded-2xl border border-input bg-background px-4 py-2.5 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:text-sm"
             />
+            {dictado.disponible && (
+              <button
+                type="button"
+                onClick={pulsarMicrofono}
+                disabled={pensando || dictado.estado === "procesando"}
+                aria-pressed={escuchando}
+                className={cn(
+                  "presionable flex size-11 shrink-0 items-center justify-center rounded-full border disabled:opacity-40",
+                  escuchando ? "border-orange bg-orange text-navy-deep" : "border-border text-teal-ink hover:border-teal",
+                )}
+                aria-label={escuchando ? "Terminar el dictado" : "Dictar por voz"}
+                title={escuchando ? "Terminar el dictado" : "Dictar por voz"}
+              >
+                {escuchando ? <Square className="size-4" aria-hidden="true" /> : <Mic className="size-5" aria-hidden="true" />}
+              </button>
+            )}
             <button
               type="submit"
-              disabled={!borrador.trim() || pensando}
+              disabled={(!borrador.trim() && !adjunto) || pensando}
               className="presionable flex size-11 shrink-0 items-center justify-center rounded-full bg-teal-ink text-white hover:bg-navy disabled:opacity-40"
               aria-label="Enviar"
             >
@@ -211,6 +353,11 @@ function MensajeAsistente({ m, amplia, onAvisar }: { m: Extract<Mensaje, { rol: 
         </ul>
       )}
       {m.fuentes.length > 0 && <TarjetaFuentes fuentes={m.fuentes} />}
+      {!m.error && (
+        <div className="mt-2">
+          <LeerEnVoz texto={m.texto} />
+        </div>
+      )}
     </Burbuja>
   );
 }
