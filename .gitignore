@@ -19,6 +19,8 @@ next-env.d.ts
 # Amplify Gen 3: estado de esta máquina y secretos del stack local
 amplify.local.json
 /.secrets/
+# Cuentas del panel con hashes de contraseñas: se generan en local y NUNCA se suben
+/seed-cuentas.sql
 
 # Variables de entorno: NUNCA subir claves. Sólo la plantilla.
 .env*

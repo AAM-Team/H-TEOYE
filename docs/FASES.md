@@ -119,3 +119,12 @@ la encuesta con el pago no oficial marcado), consejos con evaluaciones agregadas
 sin respuesta como contadores anónimos con vista en el panel, y actualización diaria del catálogo por PR.
 Resultados en `docs/ASISTENTE.md` («Mediciones (Fase 2)»): en la partición de prueba, top-1 85.2 % sin IA (meta
 90 %, no alcanzada) y 96.3 % con IA; abstención 100 %; 0 cifras sin respaldo; 0 fugas.
+## Sol · Fase 3 — Entradas, fundamento legal, Mis trámites y proveedor ✅
+Voz y archivos encendidos por omisión con moderación y la misma verificación de cifras; «Fundamento legal» con el
+texto del portal y documentos oficiales verificados (`docs/CORPUS-LEGAL.md`); app instalable y «Mis trámites» con
+checklist en el dispositivo (sin conexión con service worker); proveedor de Amazon Bedrock preparado y examen con
+`--proveedor`. El examen sin IA no cambió (prueba: top-1 85.2 %).
+
+## Despliegue en AWS Amplify ✅
+Sitio y base de datos PostgreSQL administrada en AWS Amplify Gen 3 (`amplify.jsonc`, `migrations/` generada desde
+Prisma, conexión por `@aws-amplifygen3/db-js`, RLS en todas las tablas). Se quitaron Vercel, pnpm y archivos sin uso.

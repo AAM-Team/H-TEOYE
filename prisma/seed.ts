@@ -3,9 +3,9 @@
  *
  * - Dependencias y trámites: catálogo completo del Portal de Trámites mediante el importador
  *   idempotente (el mismo que usa `npm run db:catalogo`).
- * - Datos demostrativos: evaluaciones marcadas con esDemo = true, sólo para los 25 trámites
- *   originales del prototipo (src/lib/catalogo/equivalencias.json). Los demás no reciben datos
- *   ficticios. Sólo se generan si la base no tiene ninguna; nunca se borran evaluaciones.
+ * - Datos demostrativos: evaluaciones marcadas con esDemo = true para TODOS los trámites activos, con el mismo
+ *   generador determinista que escribe seed.sql para AWS Amplify (prisma/demo/generador.ts). Sólo se agregan a los
+ *   trámites que aún no tienen evaluaciones demostrativas; nunca se borran ni se tocan evaluaciones.
  *   Desactívalos con SEED_DEMO=false.
  * - Cuentas del panel (sólo demostración): se crean si no existen, con la contraseña de SEED_PASSWORD
  *   (ver .env.example). Nunca se sobrescribe una cuenta existente.
@@ -15,50 +15,12 @@ import bcrypt from "bcryptjs";
 import { PrismaClient, Canal, EstadoAccion, EstadoComentario, Problema, Rol } from "@prisma/client";
 import { adaptadorPrisma } from "../src/lib/db/adaptador";
 import { importarCatalogo, leerCatalogo } from "./catalogo/importar";
-import { PROBLEMAS_POR_CANAL } from "../src/lib/constantes";
+import { evaluacionesDemoDe, fechaDe } from "./demo/generador";
+import { USUARIOS_DEMO } from "./demo/usuarios";
 
 const prisma = new PrismaClient({
   adapter: adaptadorPrisma(),
 });
-/** Generador pseudoaleatorio determinista (mulberry32) para que el demo sea reproducible. */
-function prng(semilla: number) {
-  let a = semilla;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const COMENTARIOS_DEMO = [
-  "Comentario de demostración: el personal fue amable y resolvió mis dudas.",
-  "Comentario de demostración: la fila fue larga, pero el trámite salió el mismo día.",
-  "Comentario de demostración: no quedaba claro qué documentos debía llevar.",
-  "Comentario de demostración: sería útil poder hacer este trámite en línea.",
-  "Comentario de demostración: buena atención, instalaciones limpias.",
-  "Comentario de demostración: tuve que regresar dos veces por falta de información.",
-];
-
-/** Problemas de demostración según la modalidad, igual que en la encuesta (sin «Otro»). */
-function elegirProblemas(azar: () => number, base: number, canal: Canal): Problema[] {
-  const r = azar();
-  if (r < 0.2) return []; // sin respuesta
-  if (r < 0.2 + Math.max(0.1, (base - 2.5) * 0.25)) return [Problema.NINGUNO];
-  const opciones = PROBLEMAS_POR_CANAL[canal].map((p) => p.valor).filter((v) => v !== "OTRO") as Problema[];
-  return opciones.filter(() => azar() < 0.28).slice(0, 3);
-}
-
-/** Cuentas de demostración del panel institucional (dominio .example: no son correos reales). */
-const USUARIOS_DEMO = [
-  { email: "coordinacion@hteoye.example", nombre: "Mariana Coordinación", rol: Rol.ADMINISTRADOR, dependencia: null },
-  { email: "responsable.agua@hteoye.example", nombre: "Jorge Responsable Agua", rol: Rol.RESPONSABLE, dependencia: "agua-de-hermosillo" },
-  { email: "enlace.agua@hteoye.example", nombre: "Lucía Enlace Agua", rol: Rol.ENLACE, dependencia: "agua-de-hermosillo" },
-  { email: "responsable.transito@hteoye.example", nombre: "Ramón Responsable Tránsito", rol: Rol.RESPONSABLE, dependencia: "seguridad-publica-transito" },
-  { email: "responsable.tesoreria@hteoye.example", nombre: "Elena Responsable Tesorería", rol: Rol.RESPONSABLE, dependencia: "tesoreria-municipal" },
-] as const;
-
 async function sembrarPanel() {
   const password = process.env.SEED_PASSWORD;
   if (!password || password.length < 10) {
@@ -76,7 +38,7 @@ async function sembrarPanel() {
       continue;
     }
     const nuevo = await prisma.usuario.create({
-      data: { email: u.email, nombre: u.nombre, rol: u.rol, passwordHash: hash, dependenciaId: dep?.id ?? null },
+      data: { email: u.email, nombre: u.nombre, rol: Rol[u.rol], passwordHash: hash, dependenciaId: dep?.id ?? null },
       select: { id: true },
     });
     ids[u.email] = nuevo.id;
@@ -144,60 +106,36 @@ async function main() {
 
   const { plan } = leerCatalogo();
   const catalogo = await importarCatalogo(prisma, plan);
-  const originales = plan.tramites.filter((t) => t.anterior).map((t) => t.clave);
 
-  // Datos demostrativos: sólo si todavía no existen (nunca se borran evaluaciones).
-  const demoExistentes = await prisma.evaluacion.count({ where: { esDemo: true } });
-
+  // Datos demostrativos: sólo para los trámites que todavía no tienen (nunca se borran evaluaciones).
   let creados = 0;
-  if (sembrarDemo && demoExistentes === 0) {
-    const azar = prng(20261111);
-    const tramites = await prisma.tramite.findMany({ where: { activo: true, clave: { in: originales } }, include: { dependencia: true } });
-    // Sesgo por dependencia para que el tablero muestre diferencias plausibles.
-    const sesgo: Record<string, number> = {
-      "tesoreria-municipal": 0.4,
-      "agua-de-hermosillo": -0.3,
-      "ordenamiento-y-desarrollo-urbano": -0.1,
-      "seguridad-publica-transito": -0.5,
-      "dif-hermosillo": 0.6,
-    };
-    const canales = [Canal.PRESENCIAL, Canal.PRESENCIAL, Canal.PRESENCIAL, Canal.EN_LINEA, Canal.TELEFONICO];
-    const estados = [EstadoComentario.PENDIENTE, EstadoComentario.APROBADO, EstadoComentario.APROBADO, EstadoComentario.RECHAZADO];
-    const ahora = Date.now();
+  if (sembrarDemo) {
+    const conDemo = new Set((await prisma.evaluacion.findMany({ where: { esDemo: true }, select: { tramiteId: true }, distinct: ["tramiteId"] })).map((e) => e.tramiteId));
+    const tramites = await prisma.tramite.findMany({ where: { activo: true, clave: { not: null } }, include: { dependencia: true } });
     const filas = [];
-
     for (const t of tramites) {
-      const n = 14 + Math.floor(azar() * 18);
-      const base = 3.4 + (sesgo[t.dependencia.slug] ?? 0) + (azar() - 0.5) * 0.6;
-      const estrella = (ajuste = 0) =>
-        Math.min(5, Math.max(1, Math.round(base + ajuste + (azar() - 0.5) * 2.4)));
-      for (let k = 0; k < n; k++) {
-        const conComentario = azar() < 0.28;
-        const canal = canales[Math.floor(azar() * canales.length)];
+      if (conDemo.has(t.id) || !t.clave) continue;
+      for (const e of evaluacionesDemoDe({ clave: t.clave, dependenciaSlug: t.dependencia.slug, modalidad: t.modalidad?.toLowerCase() })) {
         filas.push({
           tramiteId: t.id,
           dependenciaId: t.dependenciaId,
-          // Folio ficticio y reconocible como demostrativo (único en todo el conjunto).
-          folio: `DEMO-2026-${String(filas.length + 1).padStart(6, "0")}`,
-          trato: estrella(0.3),
-          claridad: estrella(-0.2),
-          facilidad: estrella(-0.4),
-          rapidez: estrella(-0.5),
-          satisfaccion: estrella(),
-          canal,
-          problemas: elegirProblemas(azar, base, canal),
-          pagoIndebido: azar() < 0.3 ? null : azar() < (t.dependencia.slug === "seguridad-publica-transito" ? 0.08 : 0.02),
-          comentario: conComentario ? COMENTARIOS_DEMO[Math.floor(azar() * COMENTARIOS_DEMO.length)] : null,
-          estadoComentario: conComentario
-            ? estados[Math.floor(azar() * estados.length)]
-            : EstadoComentario.SIN_COMENTARIO,
+          folio: e.folio,
+          trato: e.trato,
+          claridad: e.claridad,
+          facilidad: e.facilidad,
+          rapidez: e.rapidez,
+          satisfaccion: e.satisfaccion,
+          canal: e.canal as Canal,
+          problemas: e.problemas as Problema[],
+          pagoIndebido: e.pagoIndebido,
+          comentario: e.comentario,
+          estadoComentario: e.estadoComentario as EstadoComentario,
           esDemo: true,
-          createdAt: new Date(ahora - Math.floor(azar() * 180) * 86_400_000 - Math.floor(azar() * 36_000_000)),
+          createdAt: fechaDe(e),
         });
       }
     }
-    const r = await prisma.evaluacion.createMany({ data: filas });
-    creados = r.count;
+    creados = (await prisma.evaluacion.createMany({ data: filas, skipDuplicates: true })).count;
   }
 
   await sembrarPanel();
@@ -206,7 +144,7 @@ async function main() {
   console.log(
     `✔ Dependencias: ${plan.dependencias.length} · Catálogo: ${t.creado} creados, ${t.asignado} asignados, ` +
       `${t.actualizado} actualizados, ${t["sin cambios"]} sin cambios · ` +
-      `Evaluaciones demo: ${creados ? `+${creados}` : `${demoExistentes} existentes (sin cambios)`}`,
+      `Evaluaciones demo: ${creados ? `+${creados}` : "sin cambios"}`,
   );
 }
 

@@ -30,7 +30,7 @@ En Windows: `winget install OpenJS.NodeJS.LTS`.
 npm ci        # usa package-lock.json; también ejecuta prisma generate
 ```
 
-Se usa npm, no pnpm, aunque el repositorio también tenga `pnpm-lock.yaml`.
+Se usa npm (`package-lock.json`).
 
 ## Variables de entorno
 

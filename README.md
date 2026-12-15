@@ -1,367 +1,240 @@
 # H-TEOYE — Tu voz mejora Hermosillo
 
-Prototipo cívico para evaluar la calidad de la atención en trámites municipales de Hermosillo, Sonora.
-Desarrollado para el **Hackathon de Innovación por la Transparencia y Anticorrupción** del Ayuntamiento de
-Hermosillo, reto «Evaluación de la calidad en la atención ciudadana».
+Plataforma ciudadana para evaluar la calidad de la atención en los trámites municipales de Hermosillo, Sonora,
+y para consultarlos con un asistente que sólo usa información oficial. Nació en el **Hackathon de Innovación por
+la Transparencia y Anticorrupción** del Ayuntamiento de Hermosillo (reto «Evaluación de la calidad en la atención
+ciudadana»).
 
-**Sitio publicado:** <https://h-teoye.vercel.app>
+**Sitio:** <https://h-teoye.amplify.app> (AWS Amplify). Vista previa: la URL que imprime `aws amplifygen3 deploy`.
 
-> **Aviso:** H-TEOYE es un prototipo. No es un servicio oficial del Ayuntamiento y las cifras incluyen datos
-> demostrativos ficticios claramente identificados. El logotipo del H. Ayuntamiento de Hermosillo
-> (`public/marca/`, descargado de hermosillo.gob.mx) se muestra con permiso del hackathon que el Ayuntamiento
-> organiza; retíralo si el proyecto se usa fuera de ese contexto.
+> H-TEOYE es un proyecto ciudadano independiente: no es un servicio oficial del Ayuntamiento. Las cifras pueden
+> incluir datos demostrativos, siempre marcados como tales. El logotipo del H. Ayuntamiento (`public/marca/`) se
+> muestra con permiso del hackathon; retíralo si el proyecto se usa fuera de ese contexto.
+
+## Contenido
+
+- [Qué hace](#qué-hace)
+- [Tecnologías y estructura](#tecnologías-y-estructura)
+- [Ejecutarlo en tu computadora](#ejecutarlo-en-tu-computadora)
+- [Variables de entorno](#variables-de-entorno)
+- [Scripts](#scripts)
+- [Despliegue en AWS Amplify](#despliegue-en-aws-amplify)
+- [Base de datos y migraciones](#base-de-datos-y-migraciones)
+- [Funciones principales](#funciones-principales)
+- [Seguridad y privacidad](#seguridad-y-privacidad)
+- [Calidad: pruebas, CI y examen del asistente](#calidad-pruebas-ci-y-examen-del-asistente)
+- [Flujo de trabajo con Git](#flujo-de-trabajo-con-git)
 
 ## Qué hace
 
 **Portal ciudadano** (sin cuenta)
 
-- **Encuesta de atención** para cualquiera de los **197 trámites** del Portal de Trámites del Ayuntamiento
-  (21 dependencias), con buscador, en unos 2 minutos:
-  - **Folio del trámite** obligatorio: valida la evaluación y permite **una sola evaluación por folio** en cada dependencia.
-  - **Modalidad**: presencial, en línea o por teléfono. Las preguntas y la lista de problemas se adaptan a la respuesta.
-  - **5 calificaciones obligatorias** (1 a 5 estrellas): trato, claridad, facilidad, **rapidez** y satisfacción general.
-  - Opcionales: problemas enfrentados (incluye **«Otro»** con descripción), pago no oficial y comentario.
-- **Resultados públicos**: ranking y tablero por dependencia y trámite (sólo agregados; grupos pequeños no se publican).
-- **Datos abiertos**: descarga en CSV y API JSON, anonimizados (ver [Datos abiertos](#datos-abiertos)).
-- **Mejoras publicadas**: acciones de mejora validadas por las dependencias.
-- **Asistente «Sol»**: chatbot sobre los 197 trámites del portal oficial, que lleva a evaluar o a denunciar
-  (ver [Asistente «Sol»](#asistente-sol-chatbot)).
+- **Encuesta de atención** para cualquiera de los **197 trámites** de **21 dependencias** del
+  [Portal de Trámites del Ayuntamiento](https://tramites.hermosillo.gob.mx/): folio obligatorio (una evaluación
+  por folio), modalidad (presencial, en línea o teléfono), 5 calificaciones y, opcionalmente, problemas, pago no
+  oficial y comentario.
+- **Resultados públicos** por dependencia y trámite (sólo agregados; los grupos con menos de 5 evaluaciones no se
+  desglosan) y **datos abiertos** en CSV y JSON, anonimizados.
+- **Mejoras publicadas**: acciones que las dependencias registran y validan.
+- **Asistente «Sol»**: responde requisitos, costos, horarios, teléfonos, dónde se hace y el fundamento legal de
+  cada trámite, tal como los publica el portal oficial, y comprueba cada cifra antes de mostrarla. Entiende faltas
+  de ortografía y formas de hablar de Sonora, pide aclarar cuando la pregunta es ambigua, acepta voz y fotos o PDF,
+  y canaliza cobros indebidos a [Denuncias Hermosillo](https://denuncias.hermosillo.gob.mx/).
+- **Mis trámites**: lista de trámites con checklist de requisitos guardada sólo en el teléfono, para compartir por
+  WhatsApp o imprimir. Funciona sin conexión cuando la app está instalada.
+- **App instalable** (PWA) en Android y iPhone.
 
 **Panel institucional** (`/panel`, con cuenta y roles)
 
-- Tablero de prioridades, evaluaciones individuales (con folio y buscador), moderación de comentarios,
-  acciones de mejora, bitácora y **códigos QR por trámite** para las ventanillas.
+- Tablero de prioridades, evaluaciones con folio, moderación de comentarios, acciones de mejora, códigos QR para
+  ventanilla, bitácora y, para la coordinación, la vista del asistente (datos faltantes en el catálogo, consultas
+  sin respuesta y valoraciones «¿Te sirvió?»).
 
-## Estado
+## Tecnologías y estructura
 
-| Fase | Contenido | Estado |
-|---|---|---|
-| 1 | Base del proyecto, diseño, base de datos, flujo ciudadano completo | ✅ Lista |
-| 2 | Dashboard público con indicadores, filtros, gráficas y descarga de datos abiertos | ✅ Lista |
-| 3 | Panel institucional: inicio de sesión, roles, consulta de evaluaciones | ✅ Lista |
-| 4 | Acciones de mejora, validación/publicación, moderación, bitácora | ✅ Lista |
-| — | Folio obligatorio, encuesta por modalidad, rapidez, «Otro», códigos QR, asistente «Sol» | ✅ Lista |
-| — | Despliegue en Vercel + Neon (PostgreSQL) y contenedor Docker | ✅ Lista |
-| 0B | Catálogo único: los 196 trámites evaluables, claves HMO, alias de claves anteriores, buscador, CI | ✅ Lista |
-| S1 | Sol: respuestas directas sin IA, verificación de cifras, respaldo con ficha, fuente y fecha, datos faltantes, `/como-responde-sol` | ✅ Lista |
-| S2 | Sol: examen de 129 preguntas, aclaraciones con opciones, abstención, otros niveles de gobierno, cobros indebidos, consejos, «¿Te sirvió?», panel del asistente, catálogo diario por PR | ✅ Lista |
-| 5 | Catálogo editable desde el panel, pruebas E2E, accesibilidad, documentación final | Pendiente |
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · shadcn/ui · PostgreSQL 16 · Prisma 6 · Zod 4 · Vitest ·
+Playwright + axe · Gemini (IA del asistente; Amazon Bedrock preparado) · AWS Amplify Gen 3 (hosting y base de
+datos administrada).
 
-Detalle técnico en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) y bitácora de fases en
-[`docs/FASES.md`](docs/FASES.md). Contexto y fuentes en [`docs/CONTEXTO.md`](docs/CONTEXTO.md).
-
-## Tecnologías
-
-Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · shadcn/ui (Radix) · Lucide · Recharts · PostgreSQL ·
-Prisma 6 · Zod 4 · Vitest · Gemini API (asistente) · qrcode · Vercel + Neon (producción) · Docker.
-
-## Cómo ejecutarlo en Windows
-
-Requisitos: **Node.js 20.9 o superior** (recomendado 22 LTS) y **PostgreSQL 16**, ya sea con
-[Docker Desktop](https://www.docker.com/products/docker-desktop/), instalado localmente o con la
-[alternativa integrada](#postgresql-local-sin-docker-windows).
-
-```powershell
-# 1. Clona el repositorio y entra a la carpeta
-git clone https://github.com/AAM-Team/H-TEOYE.git
-cd H-TEOYE
-
-# 2. Variables de entorno (ver la tabla de abajo)
-copy .env.example .env
-
-# 3. Levanta PostgreSQL (opción Docker: sólo la base de datos)
-docker compose up -d db
-
-# 4. Dependencias (también genera el cliente de Prisma)
-npm install
-
-# 5. Crea las tablas y carga el catálogo + datos demostrativos
-npm run db:deploy
-npm run db:seed
-
-# 6. Arranca en modo desarrollo
-npm run dev
+```
+src/app/            Rutas: portal ciudadano ((portal)/), panel (panel/), API (api/)
+src/components/     Interfaz: asistente, encuesta, resultados, panel, Mis trámites
+src/lib/            Lógica: asistente/ (Sol), catalogo/, consultas/, db/, red/, validaciones/
+prisma/             Esquema, migraciones (fuente), seed e importador del catálogo
+migrations/         Migraciones para Amplify, generadas desde prisma/ (npm run db:amplify)
+data/               Tablas editables: otros niveles de gobierno, corpus legal
+scripts/            Extracción del catálogo, verificaciones, examen y pruebas en navegador
+tests/              Pruebas unitarias y de componentes
+docs/               Documentación técnica (ver abajo)
+amplify.jsonc       Configuración de AWS Amplify
 ```
 
-Abre <http://localhost:3000>.
+Documentación: [arquitectura](docs/ARQUITECTURA.md) · [asistente Sol](docs/ASISTENTE.md) ·
+[catálogo](docs/CATALOGO.md) · [corpus legal](docs/CORPUS-LEGAL.md) · [laboratorio y examen](docs/LABORATORIO.md) ·
+[entorno local](docs/ENTORNO.md) · [bitácora de fases](docs/FASES.md) · [contexto y fuentes](docs/CONTEXTO.md).
 
-> **Base de datos de Docker:** `docker-compose.yml` publica PostgreSQL en el puerto **5433** con usuario
-> `postgres`, contraseña `postgres` y base `h_teoye`. Si la usas, cambia en tu `.env`:
-> `DATABASE_URL="postgresql://postgres:postgres@localhost:5433/h_teoye?schema=public"`.
-> El valor de `.env.example` (`hteoye:hteoye@localhost:5432/hteoye`) corresponde a un PostgreSQL instalado localmente.
+## Ejecutarlo en tu computadora
 
-### Variables de entorno
+Requisitos: **Node.js 22 o superior** y **PostgreSQL 16** (con Docker o con el PostgreSQL integrado del proyecto).
 
-Pon los valores en `.env` (o los secretos en `.env.local`). **Nunca subas estos archivos a Git**: están en
-`.gitignore`. En producción se configuran en Vercel (Settings → Environment Variables).
+```bash
+git clone https://github.com/AAM-Team/H-TEOYE.git
+cd H-TEOYE
+cp .env.example .env            # en Windows: copy .env.example .env
+npm install                     # también genera el cliente de Prisma
+
+# PostgreSQL integrado (sin Docker). Cambia linux-x64 por windows-x64, darwin-arm64, etc.
+npm install --prefix .local/postgres-runtime --no-save --package-lock=false @embedded-postgres/linux-x64@16.15.0-beta.19
+npm run db:local
+
+npm run db:deploy               # crea las tablas
+npm run db:seed                 # catálogo, cuentas demo y evaluaciones demostrativas
+npm run dev                     # http://localhost:3000
+```
+
+- **Con Docker** en lugar del PostgreSQL integrado: `docker compose up -d db` y en `.env`
+  `DATABASE_URL="postgresql://postgres:postgres@localhost:5433/h_teoye?schema=public"`.
+- Después de reiniciar la computadora, ejecuta `npm run db:local` antes de `npm run dev`. Se detiene con
+  `npm run db:local:stop`. Los datos quedan en `.local/postgres-data` (fuera de Git).
+- Para probar desde otro dispositivo en la misma red: `npm run build` y `npm run preview:lan`, y abre
+  `http://<IP-de-tu-computadora>:3001`.
+- Guía detallada para Linux: [`docs/ENTORNO.md`](docs/ENTORNO.md).
+
+## Variables de entorno
+
+En local van en `.env` (y los secretos en `.env.local`); **nunca se suben a Git**. En Amplify se guardan con
+`aws amplifygen3 var set` (los secretos con `--secret`).
 
 | Variable | Obligatoria | Para qué |
 |---|---|---|
-| `DATABASE_URL` | Sí | Conexión a PostgreSQL |
-| `GEMINI_API_KEY` | Para la IA del asistente | Clave de la API de Gemini ([Google AI Studio](https://aistudio.google.com/apikey)). Sin ella Sol responde desde las fichas oficiales, sin IA |
-| `LIMITE_SAL` | En producción | Sal secreta (≥ 16 caracteres) para los límites de uso. Genera una con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| `SEED_PASSWORD` | Para cuentas demo | Contraseña de las cuentas de demostración del panel (`npm run db:seed`) |
+| `DATABASE_URL` | Sólo fuera de Amplify | Conexión a PostgreSQL local, de CI o Docker. En Amplify no existe: la conexión la da la plataforma |
+| `GEMINI_API_KEY` | Para la IA | Clave de Gemini ([Google AI Studio](https://aistudio.google.com/apikey)). Sin ella Sol responde desde las fichas, sin IA, y se ocultan voz transcrita y archivos |
+| `LIMITE_SAL` | En producción | Sal secreta (≥ 16 caracteres) de los límites de uso. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `SALT_DISOCIACION` | En producción | Sal de los identificadores anónimos de los datos abiertos |
+| `SEED_PASSWORD` | Para cuentas demo | Contraseña de las cuentas del panel que crea `npm run db:seed` |
 | `SEED_DEMO` | No | `"false"` para no generar evaluaciones demostrativas |
-| `GEMINI_MODEL` | No | Fuerza el primer modelo de chat que se intenta |
-| `ASISTENTE_LIMITE_DIARIO` | No | Respuestas del asistente por día en todo el sitio (por defecto 1500) |
+| `SITIO_URL` | No | Dominio de los códigos QR (por omisión, `https://h-teoye.amplify.app`) |
+| `IP_CABECERA_CONFIABLE` | Según la plataforma | De dónde se lee la IP para los límites de uso: `x-real-ip` (por omisión), `x-forwarded-for:N`, otra cabecera o `ninguna`. `IP_DIAGNOSTICO=1` escribe en el registro qué cabeceras llegan (sin valores) para elegirla |
+| `ASISTENTE_VOZ`, `ASISTENTE_ARCHIVOS` | No | Encendidos por omisión; `"0"` los apaga. `ASISTENTE_ARCHIVOS_MB` fija el tamaño máximo (5) |
+| `ASISTENTE_PROVEEDOR` | No | `gemini` (por omisión), `bedrock` (preparado, con `ASISTENTE_BEDROCK_MODELO` y `AWS_REGION`) o `simulado` |
+| `ASISTENTE_LIMITE_DIARIO` | No | Respuestas del asistente por día en todo el sitio (1500) |
 | `ASISTENTE_DESACTIVADO` | No | `"1"` apaga el asistente sin volver a desplegar |
-| `ASISTENTE_PROVEEDOR` | No | Proveedor de IA del asistente: `gemini` (por defecto), `bedrock` (preparado; ver `docs/ASISTENTE.md`) o `simulado` (determinista, sin red) |
-| `ASISTENTE_BEDROCK_MODELO` | Sólo con `bedrock` | Id del modelo o perfil de inferencia de Amazon Bedrock. Además necesita `AWS_REGION` y credenciales de AWS |
-| `ASISTENTE_VOZ` | No | Dictado por voz, encendido por omisión; `"0"` lo apaga y cierra el micrófono para el sitio (sin recompilar) |
-| `ASISTENTE_ARCHIVOS` | No | Adjuntar una foto o un PDF corto, encendido por omisión (requiere clave de IA; sin ella se oculta); `"0"` lo apaga. `ASISTENTE_ARCHIVOS_MB` fija el tamaño máximo (5 por defecto) |
-| `ASISTENTE_LAB` | No | `"1"` habilita `/laboratorio` sólo fuera de producción (ver `docs/LABORATORIO.md`) |
-| `IP_CABECERA_CONFIABLE` | Fuera de Vercel | De dónde se lee la IP para los límites de uso: `x-real-ip` (por defecto), `x-forwarded-for:1` (un proxy de confianza, p. ej. AWS Amplify), otra cabecera o `ninguna`. Ver `docs/ASISTENTE.md` |
-| `ASISTENTE_ORIGENES_PERMITIDOS` | No | Orígenes extra (separados por comas) que pueden llamar a la API del asistente |
-| `SITIO_URL` | No | Dominio de los códigos QR (por defecto, el de producción en Vercel) |
-| `SALT_DISOCIACION` | Recomendada en producción | Sal para los identificadores anónimos de los datos abiertos |
+| `ASISTENTE_ORIGENES_PERMITIDOS` | No | Orígenes extra que pueden llamar a la API del asistente |
+| `ASISTENTE_LAB` | No | `"1"` abre `/laboratorio`, sólo fuera de producción |
 
-### PostgreSQL local sin Docker (Windows, Linux y macOS)
-
-Si Prisma falla con `ECONNREFUSED` en `localhost:5432`, la base de datos no está iniciada.
-Como alternativa a Docker, puedes usar PostgreSQL 16 dentro del proyecto:
-
-```powershell
-# Windows: windows-x64 · Linux: linux-x64 o linux-arm64 · macOS: darwin-arm64 o darwin-x64
-npm install --prefix .local/postgres-runtime --no-save --package-lock=false @embedded-postgres/windows-x64@16.15.0-beta.19
-npm run db:local
-npm run db:deploy
-npm run db:seed
-npm run dev
-```
-
-El script usa el usuario, contraseña, puerto y base de `DATABASE_URL` en `.env`.
-Los datos persisten en `.local/postgres-data` (excluido de Git). Después de reiniciar el equipo,
-ejecuta `npm run db:local` antes de `npm run dev`. Para detener la base: `npm run db:local:stop`.
-No ejecutes esta alternativa y Docker en el mismo puerto a la vez; si el puerto 5432 está ocupado por otro
-PostgreSQL, cambia el puerto en `DATABASE_URL`.
-
-### Compartir en el mismo Wi-Fi o hotspot
-
-Para que otras personas prueben el sitio en tu red, usa la versión optimizada en vez de `npm run dev`:
-
-```powershell
-npm run db:local
-npm run build
-npm run preview:lan
-```
-
-Desde otro dispositivo conectado al mismo Wi-Fi/hotspot, abre `http://<IP-de-tu-computadora>:3001`
-(consúltala con `ipconfig`, campo «Dirección IPv4»). Mantén encendida la computadora y abiertas la base
-y la terminal del servidor. La compilación local de producción usa `.next-production` y no interfiere con
-`npm run dev`. Vuelve a ejecutar `npm run build` y reinicia `npm run preview:lan` después de cambiar código.
-
-Si no abre desde otro dispositivo:
-
-- Comprueba que ambos estén en la misma red; `localhost` en el teléfono apunta al propio teléfono.
-- Escribe `http://`, no `https://`, y usa el puerto `3001`.
-- Revisa que Windows permita Node.js en el perfil de red activo, sin desactivar el firewall.
-- Algunas redes de invitados y hotspots aíslan dispositivos; prueba un Wi-Fi que permita comunicación entre ellos.
-
-Si desarrollas desde otro dispositivo en el puerto 3000, agrega su IP a `allowedDevOrigins` en
-`next.config.ts` y reinicia `npm run dev`. Para visitas desde Internet usa el [sitio publicado](https://h-teoye.vercel.app).
-
-### Scripts
+## Scripts
 
 | Script | Qué hace |
 |---|---|
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` / `npm start` | Compilación y servidor de producción |
-| `npm run preview:lan` | Sirve la compilación en la red local (puerto 3001) |
-| `npm run typecheck` | Genera tipos de rutas y revisa TypeScript |
-| `npm run lint` | ESLint |
-| `npm test` | Pruebas unitarias (Vitest) |
-| `npm run db:deploy` | Aplica las migraciones |
-| `npm run db:migrate` | Crea una migración nueva tras cambiar `schema.prisma` |
-| `npm run db:seed` | Carga dependencias, catálogo y datos demo si no existen (idempotente) |
-| `npm run db:catalogo` | Importa el catálogo completo a la base de datos (idempotente, no toca evaluaciones) |
-| `npm run verificar:catalogo` | Comprueba que los 197 trámites se pueden evaluar (también en la CI) |
-| `npm run asistente:chat` / `asistente:examen` / `asistente:ataques` / `asistente:carga` | Laboratorio de Sol en la terminal: conversación con diagnóstico, examen de calidad, ataques de inyección y prueba de límites (ver [`docs/LABORATORIO.md`](docs/LABORATORIO.md)) |
-| `npm run revision:inicio` | Prueba visual de la página de inicio en 10 tamaños, con red lenta y sin JavaScript (scroll horizontal, recortes, CLS, LCP, título y botón visibles). También en la CI |
-| `npm run revision:asistente` | Prueba del asistente en un navegador real: panel, pantalla completa, Esc, foco, móvil, teclado y axe. También en la CI |
-| `npm run revision:voz-archivos` | Prueba en navegador del dictado, «Escuchar» y adjuntar (voz y archivos encendidos y clave de IA) |
-| `npm run revision:visual` | Capturas en móvil y escritorio y revisión de accesibilidad (axe, WCAG AA) con el sitio en marcha |
-| `npm run db:reset` | **Borra** la base local y la vuelve a crear (sólo desarrollo) |
-| `npm run db:studio` | Explorador visual de la base de datos |
-| `npm run db:local` / `db:local:stop` | Inicia o detiene el PostgreSQL integrado |
-| `npm run asistente:extraer` | Descarga de nuevo el catálogo del portal de trámites para el asistente |
-| `npm run asistente:indexar` | Recalcula los embeddings del asistente |
+| `npm run dev` · `build` · `start` | Desarrollo, compilación y servidor de producción |
+| `npm run typecheck` · `lint` · `test` | Tipos, ESLint y pruebas (Vitest) |
+| `npm run db:local` · `db:local:stop` | Inicia o detiene el PostgreSQL integrado |
+| `npm run db:deploy` · `db:migrate` · `db:seed` · `db:reset` · `db:studio` | Migraciones de Prisma (local), datos iniciales, reinicio (borra la base local) y explorador |
+| `npm run db:amplify` | Genera `migrations/` para Amplify desde `prisma/migrations` |
+| `npm run db:catalogo` · `verificar:catalogo` | Importa el catálogo a la base (idempotente) y comprueba que los 197 trámites se pueden evaluar |
+| `npm run asistente:extraer` · `asistente:indexar` | Descarga el catálogo del portal oficial y recalcula los embeddings |
+| `npm run verificar:corpus-legal` | Comprueba los documentos legales oficiales y lista las normas sin copia oficial |
+| `npm run asistente:examen` · `chat` · `ataques` · `carga` | Laboratorio de Sol en la terminal ([`docs/LABORATORIO.md`](docs/LABORATORIO.md)) |
+| `npm run revision:inicio` · `asistente` · `mis-tramites` · `voz-archivos` · `visual` | Pruebas en navegador real (Playwright + axe) con el sitio en marcha |
 
-## Despliegue
+## Despliegue en AWS Amplify
 
-### Vercel (producción)
+El sitio y su base de datos PostgreSQL viven en **AWS Amplify Gen 3** (región `us-east-2`). `amplify.jsonc` define
+la compilación (`npx @aws-amplifygen3/adapter-nextjs`) y el backend (la base de datos).
 
-El proyecto `h-teoye` en Vercel está conectado al repositorio: **cada push a `main` se despliega solo** en
-<https://h-teoye.vercel.app>, y cada rama o PR recibe una URL de vista previa (protegida con inicio de sesión de Vercel).
+Requisitos: AWS CLI v2 reciente y credenciales (`aws login`). Comprueba con `aws amplifygen3 app list`.
 
-- La base de datos es **Neon** (PostgreSQL), creada desde Vercel → Storage; inyecta `DATABASE_URL` y
-  `DATABASE_URL_UNPOOLED`.
-- `vercel.json` aplica las migraciones pendientes antes de cada compilación
-  (`prisma migrate deploy` con la conexión directa de Neon), así que no hay que migrar a mano.
-- Variables en Vercel: `GEMINI_API_KEY` y `LIMITE_SAL` (marcadas como sensibles). Las de Neon se agregan solas.
-- En Vercel la salida debe quedar en `.next`; `next.config.ts` sólo usa `.next-production` fuera de Vercel.
-  Si un despliegue falla con `NEXT_OUTPUT_DIR_MISSING`, revisa el `distDir` de `next.config.ts`.
-- Historial y errores: <https://vercel.com/h-teoye/h-teoye/deployments> o `npx vercel inspect <id> --logs`.
+```bash
+# Secretos del entorno (una vez por entorno; el valor entra por la entrada estándar, nunca en la línea de comandos)
+printf %s "$GEMINI_API_KEY" | aws amplifygen3 var set GEMINI_API_KEY --secret -e preview
+printf %s "$LIMITE_SAL"     | aws amplifygen3 var set LIMITE_SAL --secret -e preview
+printf %s "$SALT_DISOCIACION" | aws amplifygen3 var set SALT_DISOCIACION --secret -e preview
 
-### Docker
+# Desplegar a la vista previa (por omisión): sube el código, aplica migrations/ y compila
+aws amplifygen3 deploy
 
-`Dockerfile` construye la aplicación en modo `standalone` y `docker-compose.yml` levanta la base y la app:
-
-```powershell
-docker compose up -d --build
+# Producción, cuando la vista previa esté revisada
+aws amplifygen3 deploy -e production
 ```
 
-La app queda en <http://localhost:3000> y PostgreSQL en el puerto 5433. La primera vez aplica las migraciones y
-el seed apuntando `DATABASE_URL` al puerto 5433 (ver la nota de [Cómo ejecutarlo](#cómo-ejecutarlo-en-windows)).
-Para usar el asistente, agrega `GEMINI_API_KEY` y `LIMITE_SAL` al servicio `app`.
+- Cada despliegue **aplica `migrations/` antes de compilar**. Si cambias `prisma/schema.prisma`: crea la migración
+  con `npm run db:migrate`, genera la copia para Amplify con `npm run db:amplify` y despliega. Nunca edites una
+  migración ya desplegada.
+- Cada entorno (`preview`, `production`) tiene **su propia base de datos**. Para cargar el catálogo y las cuentas
+  en una base recién creada, ejecuta los scripts desde tu computadora con las variables de conexión de ese entorno
+  (las da `aws amplifygen3 branch get --env <entorno> --output json`, en `Backend.DatabaseConnection`):
 
-## La encuesta
+  ```bash
+  export AMPLIFY_BACKEND_BRANCH_ARN=<arn-de-la-rama> AMPLIFY_DATABASE_HOST=<host> AMPLIFY_DATABASE_PORT=<puerto> AMPLIFY_DATABASE_NAME=<base>
+  npm run db:seed          # catálogo, cuentas (con SEED_PASSWORD) y, si SEED_DEMO no es "false", evaluaciones demo
+  npm run db:catalogo      # sólo el catálogo (por ejemplo, después de una actualización)
+  ```
+- Estado y registros: `aws amplifygen3 app get --app h-teoye`, `aws amplifygen3 deployment list` y
+  `aws amplifygen3 logs`. Consola: Amplify en la región `us-east-2`.
 
-Ruta ciudadana: **Evaluar un trámite → dependencia → trámite → encuesta** (`/evaluar/<id>`), o buscando el
-trámite por nombre o clave en `/dependencias`. También se puede entrar con la clave estable del catálogo:
-`/evaluar/clave/HMO-00061` (la usan los QR, las fichas y el asistente). Las claves anteriores de los 25 trámites
-originales (p. ej. `/evaluar/clave/agua-tarifa-social`) redirigen de forma permanente a la clave HMO, y una clave
-desconocida muestra una página que lo explica. Detalle en [`docs/CATALOGO.md`](docs/CATALOGO.md).
+**Docker** (servidor propio): `docker compose up -d --build` levanta PostgreSQL y la app en
+<http://localhost:3000>; aplica las migraciones y el seed con `DATABASE_URL` apuntando al puerto 5433.
 
-| Paso | Obligatorio | Detalle |
-|---|---|---|
-| Folio del trámite | Sí | 4 a 40 caracteres (letras, números, `-`, `/`, `.`); se guarda en mayúsculas. **Un folio sólo se evalúa una vez por dependencia**. Nunca se publica: sólo lo ve el personal autorizado en el panel |
-| ¿Cómo realizaste el trámite? | Sí | Presencial, en línea o por teléfono. Se sugiere según la modalidad oficial del trámite |
-| Calificaciones | Sí | Trato, claridad, facilidad, rapidez y satisfacción general; la redacción cambia según la modalidad |
-| Problemas | No | Lista según la modalidad (p. ej. filas largas en presencial; la plataforma falló en línea; no contestaban por teléfono). **«Otro»** pide una descripción de hasta 150 caracteres |
-| Pago no oficial y comentario | No | El comentario y la descripción de «Otro» se limpian de datos personales; los comentarios se moderan antes de publicarse |
+## Base de datos y migraciones
 
-Si el servidor rechaza el envío (por ejemplo, un folio repetido), el formulario conserva las respuestas.
+- **Prisma es la fuente del esquema** (`prisma/schema.prisma` y `prisma/migrations/`). En local, CI y Docker se
+  aplica con `prisma migrate deploy`.
+- **Amplify aplica `migrations/`**, una copia generada (`npm run db:amplify`) con el formato que pide la plataforma.
+  Una prueba (`tests/catalogo/migraciones-amplify.test.ts`) falla si las dos carpetas no coinciden.
+- **Conexión** (`src/lib/db/adaptador.ts`): en Amplify se usa `@aws-amplifygen3/db-js`, que entra por el relay de
+  la base con un token de AWS Sign-In renovado para cada conexión (no hay contraseña guardada); en los demás
+  lugares, `DATABASE_URL`.
+- **Sin acceso desde el navegador**: todas las tablas tienen RLS activado y ningún permiso para la API pública de
+  Amplify. Sólo el servidor de la app las lee y escribe.
 
-## Asistente «Sol» (chatbot)
+## Funciones principales
 
-Botón flotante (el sol, esquina inferior derecha) en todas las páginas del portal público. El asistente:
+**Encuesta.** `/dependencias` → dependencia → trámite → encuesta. Enlace estable por clave:
+`/evaluar/clave/HMO-00061` (lo usan los QR, las fichas y Sol; `?pago=si` deja marcada la pregunta del pago no
+oficial). Las claves anteriores de los 25 trámites originales redirigen a su clave HMO. El folio nunca se publica.
 
-- Responde sobre los **197 trámites** del [Portal de Trámites de Hermosillo](https://tramites.hermosillo.gob.mx/)
-  (requisitos, costo, plazos, horarios, contacto, enlace en línea). Las preguntas claras se responden **directo
-  desde la ficha oficial, sin IA**; las demás con **RAG** (BM25 + embeddings) y Gemini.
-- **Comprueba las cifras**: cada monto, plazo, teléfono u horario de una respuesta de la IA debe aparecer en la
-  ficha oficial; si no, la oración se quita. Cada respuesta cita el trámite, el enlace oficial y la fecha de consulta.
-- Si la IA no responde, muestra la ficha oficial. Si el portal no publica un dato, lo dice y ofrece
-  «Avísanos que falta este dato» (aviso anónimo). Detalle en [`docs/ASISTENTE.md`](docs/ASISTENTE.md) y en `/como-responde-sol`.
-- Invita a evaluar cualquiera de los 197 trámites con su enlace directo y canaliza quejas y denuncias a
-  <https://denuncias.hermosillo.gob.mx/>.
-- Usa varios modelos de Gemini en orden: si uno no tiene cuota (429), está saturado (503) o tarda en responder,
-  pasa al siguiente sin hacer esperar a la persona. Con la **cuota gratuita** suele responder el modelo «lite»,
-  más rápido pero menos preciso; con facturación activada en la clave respondería el modelo principal.
-- Está protegido: sólo acepta peticiones del propio sitio, valida tamaño y formato, limita mensajes por IP y por
-  día (contadores compartidos en PostgreSQL), oculta datos personales antes de enviarlos a Gemini y resiste
-  instrucciones inyectadas.
+**Asistente Sol.** Responde directo desde la ficha oficial cuando la pregunta es clara (sin IA) y usa IA sólo para
+elegir el trámite o redactar con esa ficha; toda cifra pasa por una verificación y se quita si no está en la ficha.
+Se abstiene en lugar de adivinar, deriva los trámites federales y estatales a su dependencia, y muestra el
+fundamento legal con enlaces a documentos oficiales verificados. Detalle en [`docs/ASISTENTE.md`](docs/ASISTENTE.md)
+y, para el público, en `/como-responde-sol`.
 
-Para actualizar su base de conocimiento cuando cambie el portal oficial:
+**Catálogo.** Los 197 trámites salen de `src/lib/asistente/tramites-hermosillo.json`, extraído del portal oficial.
+El importador es idempotente, nunca borra evaluaciones y desactiva (no elimina) un trámite que desaparece.
+`.github/workflows/catalogo.yml` revisa el portal cada día y abre un PR con los cambios ([`docs/CATALOGO.md`](docs/CATALOGO.md)).
 
-```powershell
-npm run asistente:extraer   # → src/lib/asistente/tramites-hermosillo.json
-npm run asistente:indexar   # → src/lib/asistente/embeddings-tramites.json (necesita GEMINI_API_KEY)
-npm run db:catalogo         # aplica el catálogo en la base de datos
-```
+**Códigos QR.** `/panel/qr`: un QR por trámite en PNG, SVG o cartel tamaño carta; siempre apuntan al sitio publicado.
 
-Sin el archivo de embeddings o sin cuota de Gemini, la búsqueda sigue funcionando sólo con BM25.
+**Datos abiertos.** `/resultados/csv` y `/api/datos-abiertos/evaluaciones` (JSON con diccionario, `?formato=csv`):
+sin folios ni IP, fecha al día, comentarios sólo aprobados. Filtros: `dependencia`, `tramite`, `incluir_demo`.
 
-## Códigos QR para ventanilla
+**Cuentas de demostración del panel.** `npm run db:seed` las crea sólo si `SEED_PASSWORD` está definida:
+`coordinacion@hteoye.example` (coordinación general) y responsables y enlaces de Agua, Tránsito y Tesorería.
+Cambia la contraseña o elimínalas antes de un uso real.
 
-En el panel, **Códigos QR** (`/panel/qr`) muestra un QR por trámite (cada persona ve sólo los de su dependencia;
-la coordinación ve todos). Se descarga en **PNG** (para imprimir) o **SVG**, o se imprime un **cartel tamaño carta**
-con instrucciones. Los QR siempre apuntan al sitio publicado (`/evaluar/clave/<clave>`), aunque se generen desde
-una computadora local; cambia el dominio con `SITIO_URL` si se usa uno propio.
+## Seguridad y privacidad
 
-## Datos abiertos
+- CSP sin orígenes externos, HSTS, `X-Frame-Options: DENY`, COOP/CORP; `Permissions-Policy` por petición
+  (`src/proxy.ts`). Amplify agrega su firewall administrado (AWS WAF).
+- Límites de uso compartidos en PostgreSQL (sólo hashes con `LIMITE_SAL`, nunca IP) para el asistente, la
+  encuesta y el inicio de sesión del panel. La IP se lee sólo en `src/lib/red/ip-cliente.ts`.
+- Sol tacha datos personales antes de enviar texto a la IA, resiste instrucciones inyectadas, modera voz y
+  archivos, y no guarda conversaciones, audio ni archivos. «Mis trámites» vive sólo en el dispositivo.
+- Secretos sólo como variables de entorno (en Amplify, secretos con `--secret`); `.env*` está en `.gitignore`.
 
-Evaluaciones **anonimizadas** (sin folios, sin IPs, fecha truncada al día, comentarios sólo si están aprobados,
-identificador anónimo por evaluación):
+## Calidad: pruebas, CI y examen del asistente
 
-| Ruta | Formato |
-|---|---|
-| `/resultados/csv` | Descarga CSV (botón en el tablero de resultados) |
-| `/api/datos-abiertos/evaluaciones` | JSON con diccionario de datos; `?formato=csv` para CSV |
-
-Filtros opcionales: `dependencia=<slug>`, `tramite=<clave>`, `incluir_demo=true|false`.
-
-## Catálogo de trámites evaluables
-
-Un solo catálogo para la encuesta, los resultados, los QR, los datos abiertos y el asistente: los **197 trámites**
-de **21 dependencias** del [Portal de Trámites y Servicios del Ayuntamiento](https://tramites.hermosillo.gob.mx/),
-extraídos en `src/lib/asistente/tramites-hermosillo.json`. Cada trámite se identifica con su clave del portal
-(`HMO-00061`); su modalidad (ventanilla, en línea o con formato) se deriva del catálogo con reglas explícitas.
-
-Para actualizarlo cuando cambie el portal:
-
-```powershell
-npm run asistente:extraer   # descarga el catálogo
-npm run db:catalogo         # lo aplica en la base de datos y lo verifica
-```
-
-El importador:
-- **es idempotente**: si se ejecuta de nuevo sin cambios, no escribe nada;
-- **conserva las evaluaciones**: actualiza cada trámite en su lugar (mismo id interno), nunca borra;
-- crea las dependencias que falten y guarda las claves anteriores como alias (los QR impresos siguen sirviendo);
-- un trámite que desaparece del portal se **desactiva**, no se elimina;
-- valida claves únicas, que cada trámite tenga dependencia y la cobertura completa (197/197);
-- trabaja en una sola transacción y registra los cambios en la bitácora.
-
-Reglas de nombres, modalidad, alias y supuestos en [`docs/CATALOGO.md`](docs/CATALOGO.md).
-
-## Dos portales
-
-| Portal | Ruta | Cuenta | Para qué |
-|---|---|---|---|
-| Ciudadano | `/` | No necesita | Evaluar un trámite, ver resultados, descargar datos abiertos, consultar mejoras, preguntar al asistente |
-| Funcionarios | `/panel` | Sí (`/panel/login`) | Prioridades, evaluaciones con folio, moderación, acciones de mejora, códigos QR y bitácora |
-
-### Cuentas de demostración del panel
-
-`npm run db:seed` crea estas cuentas **sólo si `SEED_PASSWORD` está definida** (la contraseña de prueba local está
-en `.env.example`). Usan el dominio reservado `.example`.
-
-| Correo | Rol | Alcance |
-|---|---|---|
-| `coordinacion@hteoye.example` | Coordinación general | Todas las dependencias; bitácora |
-| `responsable.agua@hteoye.example` | Responsable | Agua de Hermosillo: modera, valida y publica |
-| `enlace.agua@hteoye.example` | Enlace | Agua de Hermosillo: consulta y registra acciones |
-| `responsable.transito@hteoye.example` | Responsable | Tránsito |
-| `responsable.tesoreria@hteoye.example` | Responsable | Tesorería |
-
-Reglas que el servidor aplica en cada acción: cada rol ve sólo su dependencia, quien registra una acción no puede
-validarla, sólo se publica lo validado y todo queda en la bitácora. **En producción las cuentas usan otra
-contraseña (no la de `.env.example`); cámbiala o elimina las cuentas antes de cualquier uso real.**
-
-## Datos demostrativos
-
-`npm run db:seed` importa el catálogo (dependencias y trámites) y, **sólo si la base no tiene ninguna**,
-genera evaluaciones ficticias con `esDemo = true` (folios `DEMO-2026-000001`, …) **sólo para los 25 trámites
-originales del prototipo**, que el sitio identifica con avisos visibles. Los demás trámites empiezan sin
-evaluaciones y los tableros muestran «Aún no hay suficientes evaluaciones» hasta llegar a 5. El seed nunca borra evaluaciones, así que puede ejecutarse varias veces. Para no generar datos
-demo: `SEED_DEMO="false"`.
-
-## Seguridad
-
-- Cabeceras en todo el sitio: CSP sin orígenes externos, HSTS, `X-Frame-Options: DENY`, COOP/CORP.
-- Límites de uso compartidos en PostgreSQL (tabla `LimiteUso`, sólo hashes con `LIMITE_SAL`, nunca IPs) para el
-  asistente, el envío de evaluaciones y el inicio de sesión del panel. En Vercel la IP se toma de `x-real-ip`,
-  que la plataforma sobrescribe.
-- Sesiones del panel con cookie `httpOnly`, `SameSite=Lax` y `Secure` en producción.
-- Secretos sólo en variables de entorno (`.env*` y `.vercel` están en `.gitignore`; `.vercelignore` evita subirlos con la CLI).
-
-## Integración continua
-
-`.github/workflows/ci.yml` corre en cada push a `main` y en cada PR, con un PostgreSQL 16 desechable:
-migraciones, importación del catálogo (dos veces, la segunda no debe cambiar nada), `verificar:catalogo`,
-typecheck, lint, pruebas, compilación y la verificación de las 222 rutas de evaluación en el sitio compilado.
+- `npm test`: más de 300 pruebas unitarias y de componentes.
+- `.github/workflows/ci.yml` (cada push a `main` y cada PR, y a mano): migraciones, catálogo dos veces (la
+  segunda no cambia nada), typecheck, lint, pruebas, compilación, rutas de evaluación y pruebas en navegador.
+- Examen de Sol (129 preguntas, partición 70/30 fija): en la partición de prueba, top-1 85 % sin IA y 96 % con IA,
+  100 % de abstención correcta y 0 cifras sin respaldo ([`docs/ASISTENTE.md`](docs/ASISTENTE.md)).
 
 ## Flujo de trabajo con Git
 
-1. Trabaja en una rama propia: `git checkout -b feature/<descripcion>`.
-2. Antes de subir: `npm run typecheck` y `npm test`.
-3. Sube la rama y abre un PR hacia `main`; Vercel genera una vista previa del PR.
-4. Al fusionar a `main`, Vercel despliega a producción y aplica las migraciones.
-5. Después de hacer pull: `npm install` y `npm run db:deploy` por si llegaron paquetes o migraciones nuevas.
-
-## Nota para entornos sin acceso a binarios de Prisma
-
-El cliente de Prisma usa el adaptador `@prisma/adapter-pg` (sin motor binario de consultas). Las migraciones
-usan el motor clásico, que Prisma descarga al instalar. Si tu red bloquea `binaries.prisma.sh`, puedes aplicar
-`prisma/migrations/*/migration.sql` directamente con `psql`.
+1. Rama propia: `git switch -c feature/<descripcion>`.
+2. Antes de subir: `npm run typecheck`, `npm run lint` y `npm test`.
+3. PR hacia `main`; la CI debe pasar.
+4. Después de fusionar, despliega con `aws amplifygen3 deploy` (o conecta el repositorio con
+   `aws amplifygen3 app edit --git . --git-branch main` para desplegar en cada push).
+5. Después de hacer pull: `npm install` y `npm run db:deploy` por si llegaron paquetes o migraciones.
