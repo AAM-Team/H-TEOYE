@@ -22,7 +22,11 @@
     "asistente:extraer": "node scripts/extraer-tramites.mjs",
     "asistente:indexar": "node scripts/indexar-tramites.mjs",
     "verificar:catalogo": "tsx scripts/verificar-catalogo.ts",
-    "revision:visual": "node scripts/revision-visual.mjs"
+    "revision:visual": "node scripts/revision-visual.mjs",
+    "asistente:chat": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/chat.ts",
+    "asistente:examen": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/examen.ts",
+    "asistente:ataques": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/ataques.ts",
+    "asistente:carga": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/carga.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
