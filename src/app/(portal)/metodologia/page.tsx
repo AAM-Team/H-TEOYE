@@ -74,7 +74,7 @@ const RANGOS = [
   { desde: 3.7, texto: "3.7 a 4.1", ejemplo: 3.9 },
   { desde: 3.0, texto: "3.0 a 3.6", ejemplo: 3.3 },
   { desde: 2.3, texto: "2.3 a 2.9", ejemplo: 2.6 },
-  { desde: 1.0, texto: "1.0 a 2.2", ejemplo: 1.6 },
+  { desde: 1.0, texto: "1.0 a 2.2", ejemplo: 1.3 },
 ];
 
 const RECORRIDO = [
@@ -268,8 +268,8 @@ export default function MetodologiaPage() {
                   return (
                     <li key={r.texto} className="rounded-2xl p-4" style={{ background: c.fondo, color: c.texto }}>
                       <p className="font-display text-lg font-semibold">{v.etiqueta}</p>
-                      <p className="tabular text-sm font-semibold opacity-90">{r.texto}</p>
-                      <p className="mt-2 text-xs leading-snug opacity-90">{v.descripcion}</p>
+                      <p className="tabular text-sm font-semibold">{r.texto}</p>
+                      <p className="mt-2 text-xs leading-snug">{v.descripcion}</p>
                     </li>
                   );
                 })}
@@ -315,9 +315,9 @@ export default function MetodologiaPage() {
               </div>
             </div>
             <div className="mt-4 rounded-[1.5rem] border border-dashed border-orange/50 bg-orange-soft p-6 text-[15px] leading-relaxed text-navy">
-              <strong className="font-semibold">Datos demostrativos.</strong> Este prototipo incluye evaluaciones ficticias
-              generadas automáticamente para mostrar su funcionamiento. Cada una está marcada como demostrativa y el sitio
-              lo indica con avisos visibles. Las evaluaciones que envías se guardan como registros reales del prototipo.
+              <strong className="font-semibold">Datos demostrativos.</strong> Por ahora el sitio incluye evaluaciones ficticias
+              de 25 trámites, generadas automáticamente para mostrar su funcionamiento. Cada una está marcada como
+              demostrativa y el sitio lo indica con avisos visibles. Las evaluaciones que envías se guardan como registros reales.
             </div>
           </section>
 

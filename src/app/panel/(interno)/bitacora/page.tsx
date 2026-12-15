@@ -34,7 +34,8 @@ export default async function BitacoraPanel() {
         <h1 className="text-4xl font-semibold text-navy">Bitácora</h1>
         <p className="mt-2 text-muted-foreground">Los últimos 100 movimientos del panel. Nada se borra de aquí.</p>
       </header>
-      <div className="overflow-x-auto rounded-[1.5rem] border border-border/70 bg-card">
+      {/* Región desplazable con foco de teclado: quien no usa ratón también puede recorrer la tabla. */}
+      <div className="overflow-x-auto rounded-[1.5rem] border border-border/70 bg-card outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" tabIndex={0} role="region" aria-label="Movimientos recientes del panel">
         <table className="w-full min-w-[600px] text-sm">
           <caption className="sr-only">Movimientos recientes del panel</caption>
           <thead>

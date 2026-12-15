@@ -15,7 +15,7 @@ function Globo({ children, className }: { children: React.ReactNode; className?:
   return (
     <span
       className={cn(
-        "pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-navy-deep px-2.5 py-1.5 text-[11px] font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover/m:opacity-100",
+        "pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 hidden whitespace-nowrap rounded-lg bg-navy-deep px-2.5 py-1.5 text-[11px] font-medium text-white shadow-lg group-hover/m:block",
         className,
       )}
     >

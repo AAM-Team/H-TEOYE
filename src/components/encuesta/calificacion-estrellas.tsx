@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { Check, Star } from "lucide-react";
 import { ESCALA_ESTRELLAS } from "@/lib/constantes";
-import { colorCalificacion } from "@/lib/escala";
+import { tintaCalificacion } from "@/lib/escala";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,7 +33,7 @@ export function CalificacionEstrellas({
   const visible = sobre ?? valor ?? 0;
   const actual = sobre ?? valor;
   const etiqueta = ESCALA_ESTRELLAS.find((e) => e.valor === actual)?.etiqueta;
-  const color = colorCalificacion(actual);
+  const color = tintaCalificacion(actual);
 
   return (
     <fieldset
@@ -100,8 +100,8 @@ export function CalificacionEstrellas({
       <div className="mt-3 flex min-h-7 items-center pl-11" aria-hidden="true">
         {etiqueta ? (
           <span
-            className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold transition-colors duration-200"
-            style={{ background: color.fondo, color: color.texto }}
+            className="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-bold transition-colors duration-200"
+            style={{ background: color.fondo, color: color.texto, borderColor: color.borde }}
           >
             {actual} · {etiqueta}
           </span>

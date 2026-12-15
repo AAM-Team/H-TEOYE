@@ -20,7 +20,7 @@ import {
   type ClaveCanal,
   type ClaveDimension,
 } from "@/lib/constantes";
-import { colorCalificacion, veredicto } from "@/lib/escala";
+import { tintaCalificacion, veredicto } from "@/lib/escala";
 import { cn, formatearPromedio } from "@/lib/utils";
 
 const estadoInicial: EstadoEnvio = { estado: "inicial" };
@@ -172,7 +172,7 @@ export function FormularioEncuesta({ tramiteId, modalidad }: { tramiteId: string
     { ancla: "titulo-adicional", titulo: `Detalles opcionales (${opcionales} de 3)`, hecho: opcionales > 0, opcional: true },
     { ancla: "acepta-privacidad", titulo: "Aviso de privacidad", hecho: acepta },
   ];
-  const color = colorCalificacion(tuPromedio);
+  const color = tintaCalificacion(tuPromedio);
 
   return (
     <form

@@ -53,8 +53,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <aside className="relative hidden w-72 print:!hidden shrink-0 flex-col overflow-hidden bg-[linear-gradient(180deg,#041f24,#06363b)] p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <div className="rejilla pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
         <div className="relative flex flex-col gap-1">
-          <Link href="/panel" className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" aria-label="Tablero del panel">
+          <Link href="/panel" className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
             <Logotipo claro subtitulo="Panel institucional" />
+            <span className="sr-only">, ir al tablero</span>
           </Link>
         </div>
         <div className="relative mt-8 flex-1">

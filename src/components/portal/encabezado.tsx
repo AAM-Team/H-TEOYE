@@ -53,9 +53,10 @@ export function Encabezado() {
           <Link
             href="/"
             className="shrink-0 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            aria-label="H-TEOYE, ir al inicio"
           >
+            {/* El nombre accesible incluye el texto visible del logotipo («H-TEOYE, Tu voz mejora Hermosillo»). */}
             <Logotipo />
+            <span className="sr-only">, ir al inicio</span>
           </Link>
           <span className="h-8 w-px shrink-0 bg-border" aria-hidden="true" />
           {/* Logotipo oficial, usado con permiso del hackathon organizado por el Ayuntamiento. */}

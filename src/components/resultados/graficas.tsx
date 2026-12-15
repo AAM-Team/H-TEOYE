@@ -208,7 +208,7 @@ export function Distribucion({ filas, tono = "claro" }: { filas: FilaDistribucio
                           } as React.CSSProperties
                         }
                       >
-                        <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-navy-deep px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover/seg:opacity-100">
+                        <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 hidden whitespace-nowrap rounded-md bg-navy-deep px-2 py-1 text-[11px] font-medium text-white shadow-lg group-hover/seg:block">
                           {i + 1} ★ · {formatearEntero(n)} ({formatearPorcentaje(n / total)})
                         </span>
                       </span>

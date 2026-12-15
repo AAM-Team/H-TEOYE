@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight, Star } from "lucide-react";
 import { IconoDependencia } from "@/components/portal/icono-dependencia";
 import { DIMENSIONES, MIN_MUESTRA, type ClaveDimension } from "@/lib/constantes";
-import { colorCalificacion, veredicto } from "@/lib/escala";
+import { colorCalificacion, tintaCalificacion, veredicto } from "@/lib/escala";
 import { cn, conteo, formatearPromedio } from "@/lib/utils";
 
 const pct = new Intl.NumberFormat("es-MX", { style: "percent", maximumFractionDigits: 0 });
@@ -39,12 +39,13 @@ export function EstrellasPromedio({ valor, className }: { valor: number | null; 
 
 /** Insignia de semáforo: la calificación en palabras sobre su color. */
 export function InsigniaVeredicto({ valor, className }: { valor: number | null; className?: string }) {
-  const c = colorCalificacion(valor);
+  // Texto pequeño: versión clara del color para asegurar contraste AA en toda la escala.
+  const c = tintaCalificacion(valor);
   const v = veredicto(valor);
   return (
     <span
-      className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold", valor == null && "border border-dashed", className)}
-      style={{ background: c.fondo, color: valor == null ? undefined : c.texto }}
+      className={cn("inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-bold", valor == null && "border-dashed", className)}
+      style={{ background: c.fondo, color: valor == null ? undefined : c.texto, borderColor: c.borde }}
     >
       {v.etiqueta}
     </span>
