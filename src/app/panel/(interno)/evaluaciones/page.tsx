@@ -8,6 +8,7 @@ import { POR_PAGINA, listarEvaluaciones, type FiltrosEvaluaciones } from "@/lib/
 import { DIMENSIONES, PROBLEMAS } from "@/lib/constantes";
 import { colorCalificacion } from "@/lib/escala";
 import { prisma } from "@/lib/prisma";
+import { resolverTramitePorClave } from "@/lib/catalogo/resolver";
 import { cn, formatearEntero } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,12 @@ const ESTADO: Record<string, { t: string; c: string }> = {
 
 const texto = (v: unknown) => (typeof v === "string" && v.length < 100 ? v : undefined);
 
+/** ?tramite= acepta el id interno, la clave HMO o la clave anterior. El alcance por rol se aplica después. */
+async function idDeTramite(valor: string | undefined) {
+  if (!valor) return undefined;
+  return (await resolverTramitePorClave(valor))?.id ?? valor;
+}
+
 export default async function EvaluacionesPanel({ searchParams }: PageProps<"/panel/evaluaciones">) {
   const usuario = await requerirUsuario();
   const sp = await searchParams;
@@ -33,7 +40,7 @@ export default async function EvaluacionesPanel({ searchParams }: PageProps<"/pa
   const calificacion = texto(sp.calificacion);
   const filtros: FiltrosEvaluaciones = {
     dependenciaId: esAdmin ? texto(sp.dependencia) : undefined,
-    tramiteId: texto(sp.tramite),
+    tramiteId: await idDeTramite(texto(sp.tramite)),
     calificacion: calificacion === "mal" || calificacion === "regular" || calificacion === "bien" ? calificacion : undefined,
     comentario: sp.comentario === "1",
     folio: texto(sp.folio)?.trim().toUpperCase().slice(0, 40) || undefined,

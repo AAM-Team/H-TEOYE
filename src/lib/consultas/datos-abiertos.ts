@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { normalizarClave } from "@/lib/catalogo/reglas";
 import { EstadoComentario, type Prisma } from "@prisma/client";
 import {
   MAPA_CANALES,
@@ -31,11 +32,15 @@ export async function obtenerEvaluacionesAnonimizadas(
   const where: Prisma.EvaluacionWhereInput = {};
 
   if (filtros.dependenciaSlug) {
-    where.dependencia = { slug: filtros.dependenciaSlug };
+    // Acepta el slug vigente o uno anterior (alias).
+    const slug = filtros.dependenciaSlug.trim().toLowerCase();
+    where.dependencia = { OR: [{ slug }, { alias: { some: { slug } } }] };
   }
 
   if (filtros.tramiteClave) {
-    where.tramite = { clave: filtros.tramiteClave };
+    // Acepta la clave HMO o la anterior (p. ej. ?tramite=agua-tarifa-social devuelve lo mismo que HMO-00061).
+    const clave = normalizarClave(filtros.tramiteClave) ?? "__clave-invalida__";
+    where.tramite = { OR: [{ clave }, { alias: { some: { clave } } }] };
   }
 
   if (filtros.incluirDemo !== undefined) {
