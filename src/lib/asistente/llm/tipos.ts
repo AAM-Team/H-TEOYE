@@ -16,6 +16,9 @@ export type OpcionesGeneracion = {
   temperatura?: number;
 };
 
+/** Respuesta en streaming y modelo concreto que la produjo (p. ej. «gemini-3.5-flash»). */
+export type Generacion = { flujo: ReadableStream<string>; modelo: string };
+
 export interface LlmProvider {
   readonly nombre: string;
   /** ¿Tiene clave o credenciales para funcionar? Sin ellas el asistente responde sin IA. */
@@ -24,7 +27,7 @@ export interface LlmProvider {
    * Genera la respuesta en streaming (fragmentos de texto). Debe lanzar un error si no consigue empezar a
    * responder: el asistente lo atrapa y muestra la ficha oficial como respaldo.
    */
-  generarTexto(opciones: OpcionesGeneracion): Promise<ReadableStream<string>>;
+  generarTexto(opciones: OpcionesGeneracion): Promise<Generacion>;
   /** Embeddings para la búsqueda semántica (opcional: sin ellos se usa sólo BM25). */
   readonly embeddings?: {
     modelo: string;

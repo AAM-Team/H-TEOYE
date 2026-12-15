@@ -16,20 +16,20 @@ function proveedorFalso(opciones: { fragmentos?: string[]; falla?: "antes" | "du
       expect(sistema).toContain("Fichas recuperadas");
       if (opciones.falla === "antes") throw new Error("sin cuota (429)");
       const partes = [...(opciones.fragmentos ?? [])];
-      return new ReadableStream<string>({
+      return { modelo: "falso-1", flujo: new ReadableStream<string>({
         pull(c) {
           if (opciones.falla === "durante" && partes.length === 0) return c.error(new Error("corte"));
           const s = partes.shift();
           if (s === undefined) c.close();
           else c.enqueue(s);
         },
-      });
+      }) };
     },
   };
   return { p, llamadas };
 }
 
-const recuperarBM25 = async (consulta: string): Promise<Tramite[]> => buscarBM25(consulta, 5).map(tramiteDe);
+const recuperarBM25 = async (consulta: string) => ({ tramites: buscarBM25(consulta, 5).map(tramiteDe) as Tramite[], candidatos: [], semantica: false });
 
 async function ejecutar(textos: string[], proveedor: LlmProvider, sinIa = false) {
   const mensajes = textos.map((texto, i) => ({ rol: i % 2 === 0 ? ("usuario" as const) : ("asistente" as const), texto }));

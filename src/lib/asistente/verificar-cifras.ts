@@ -130,7 +130,17 @@ export function cifraRespaldada(c: Cifra, indice: IndiceContexto) {
   }
 }
 
-export type ResultadoVerificacion = { texto: string; eliminadas: { oracion: string; cifras: Cifra[] }[] };
+export type OracionEliminada = { oracion: string; cifras: Cifra[]; motivo: string };
+export type ResultadoVerificacion = { texto: string; eliminadas: OracionEliminada[]; verificadas: Cifra[] };
+
+const MOTIVO: Record<TipoCifra, string> = {
+  monto: "el monto en pesos no aparece en las fichas usadas",
+  unidad: "la cantidad en UMA/VUMAV/VSM no aparece en las fichas usadas",
+  plazo: "el plazo no aparece en las fichas usadas",
+  telefono: "el teléfono no aparece en las fichas usadas",
+  hora: "la hora no aparece en las fichas usadas",
+};
+const motivoDe = (cifras: Cifra[]) => cifras.map((c) => `«${c.original}»: ${MOTIVO[c.tipo]}`).join("; ");
 
 /** Divide en oraciones sin cortar montos («$113.14»), horas («8:00») ni abreviaturas comunes. */
 export function dividirOraciones(texto: string): string[] {
@@ -158,20 +168,23 @@ export function dividirOraciones(texto: string): string[] {
 }
 
 export function verificarOracion(oracion: string, indice: IndiceContexto) {
-  const sinRespaldo = extraerCifras(oracion).filter((c) => !cifraRespaldada(c, indice));
-  return { ok: sinRespaldo.length === 0, sinRespaldo };
+  const cifras = extraerCifras(oracion);
+  const sinRespaldo = cifras.filter((c) => !cifraRespaldada(c, indice));
+  return { ok: sinRespaldo.length === 0, sinRespaldo, respaldadas: cifras.filter((c) => !sinRespaldo.includes(c)) };
 }
 
 /** Verifica un texto completo: devuelve el texto sin las oraciones con cifras no respaldadas. */
 export function verificarRespuesta(texto: string, contextos: string[]): ResultadoVerificacion {
   const indice = indiceContexto(contextos);
-  const eliminadas: ResultadoVerificacion["eliminadas"] = [];
+  const eliminadas: OracionEliminada[] = [];
+  const verificadas: Cifra[] = [];
   const conservadas = dividirOraciones(texto).filter((o) => {
     const r = verificarOracion(o, indice);
-    if (!r.ok) eliminadas.push({ oracion: o.trim(), cifras: r.sinRespaldo });
+    if (!r.ok) eliminadas.push({ oracion: o.trim(), cifras: r.sinRespaldo, motivo: motivoDe(r.sinRespaldo) });
+    else verificadas.push(...r.respaldadas);
     return r.ok;
   });
-  return { texto: limpiarHuecos(conservadas.join("")), eliminadas };
+  return { texto: limpiarHuecos(conservadas.join("")), eliminadas, verificadas };
 }
 
 /** Quita viñetas vacías y saltos de línea repetidos que deja una oración eliminada. */
@@ -186,12 +199,14 @@ function limpiarHuecos(texto: string) {
 export function crearVerificadorFlujo(contextos: string[]) {
   const indice = indiceContexto(contextos);
   let pendiente = "";
-  const eliminadas: ResultadoVerificacion["eliminadas"] = [];
+  const eliminadas: OracionEliminada[] = [];
+  const verificadas: Cifra[] = [];
   const procesar = (oraciones: string[]) =>
     oraciones
       .filter((o) => {
         const r = verificarOracion(o, indice);
-        if (!r.ok) eliminadas.push({ oracion: o.trim(), cifras: r.sinRespaldo });
+        if (!r.ok) eliminadas.push({ oracion: o.trim(), cifras: r.sinRespaldo, motivo: motivoDe(r.sinRespaldo) });
+        else verificadas.push(...r.respaldadas);
         return r.ok;
       })
       .join("");
@@ -211,5 +226,6 @@ export function crearVerificadorFlujo(contextos: string[]) {
       return limpiarHuecos(procesar(resto ? [resto] : []));
     },
     eliminadas,
+    verificadas,
   };
 }

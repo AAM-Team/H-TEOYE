@@ -1,5 +1,5 @@
 import "server-only";
-import type { LlmProvider, MensajeChat } from "./tipos";
+import type { Generacion, LlmProvider, MensajeChat } from "./tipos";
 
 /**
  * Proveedor de IA con la API de Gemini (REST). Implementa LlmProvider (./tipos.ts).
@@ -81,7 +81,7 @@ async function generarEnStreaming(opciones: {
   senal?: AbortSignal;
   json?: boolean;
   temperatura?: number;
-}): Promise<ReadableStream<string>> {
+}): Promise<Generacion> {
   const contenidos: MensajeGemini[] = opciones.mensajes.map((m) => ({
     role: m.rol === "usuario" ? "user" : "model",
     parts: [{ text: m.texto }],
@@ -212,7 +212,8 @@ async function generarEnStreaming(opciones: {
     }
   }
 
-  return new ReadableStream<string>({
+  const modelo = ganador!.modelo;
+  const flujo = new ReadableStream<string>({
     async pull(controlador) {
       while (true) {
         const { value, done } = await lector.read();
@@ -240,6 +241,7 @@ async function generarEnStreaming(opciones: {
       lector.cancel().catch(() => {});
     },
   });
+  return { flujo, modelo };
 }
 
 /** Calcula embeddings normalizados por lotes (máximo 100 textos por petición). */

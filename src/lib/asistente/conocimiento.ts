@@ -3,6 +3,7 @@ import indiceEmbeddings from "./embeddings-tramites.json";
 import { TRAMITES, type Tramite } from "./catalogo";
 import { buscarBM25 } from "./busqueda";
 import type { LlmProvider } from "./llm/tipos";
+import type { Candidato, Recuperacion } from "./responder";
 
 /**
  * Recuperación híbrida (RAG) sobre el Portal de Trámites de Hermosillo:
@@ -56,14 +57,22 @@ async function buscarSemantico(consulta: string, proveedor: LlmProvider, limite 
   }
 }
 
-export async function recuperar(consulta: string, proveedor: LlmProvider, limite = 5): Promise<Tramite[]> {
+/** Tramites más parecidos a la consulta, con sus puntajes BM25, semántico y combinado (para el laboratorio). */
+export async function recuperar(consulta: string, proveedor: LlmProvider, limite = 5): Promise<Recuperacion> {
   const [lexico, semantico] = await Promise.all([Promise.resolve(buscarBM25(consulta, 12)), buscarSemantico(consulta, proveedor, 12)]);
   const RRF = 60;
   const total = new Map<number, number>();
   lexico.forEach((r, rango) => total.set(r.i, (total.get(r.i) ?? 0) + 1 / (RRF + rango)));
   semantico.forEach((r, rango) => total.set(r.i, (total.get(r.i) ?? 0) + 1 / (RRF + rango)));
-  return [...total.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limite)
-    .map(([i]) => TRAMITES[i]);
+  const bm25 = new Map(lexico.map((r) => [r.i, r.s]));
+  const sem = new Map(semantico.map((r) => [r.i, r.s]));
+  const orden = [...total.entries()].sort((a, b) => b[1] - a[1]).slice(0, limite);
+  const candidatos: Candidato[] = orden.map(([i, mezcla]) => ({
+    clave: TRAMITES[i].clave,
+    nombre: TRAMITES[i].nombre,
+    bm25: bm25.get(i) ?? null,
+    semantico: sem.get(i) ?? null,
+    mezcla,
+  }));
+  return { tramites: orden.map(([i]) => TRAMITES[i]) as Tramite[], candidatos, semantica: semantico.length > 0 };
 }
