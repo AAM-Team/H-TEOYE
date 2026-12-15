@@ -55,12 +55,51 @@ const SIGLAS = new Set(["DIF", "DRO", "DAP", "CADI", "CMCOP", "CURP", "RFC", "IN
 const PROPIOS = new Map(
   ["Hermosillo", "Sonora", "Ayuntamiento", "Minitas", "Galilea", "México"].map((p) => [normalizarTexto(p), p]),
 );
+/**
+ * Correcciones ortográficas de los nombres del portal (acentos que faltan, una errata y un acento de más),
+ * según la ortografía de la RAE. La clave es la palabra sin acentos y en minúsculas. El texto oficial
+ * no se modifica: sigue en el catálogo extraído y la búsqueda ignora los acentos.
+ */
+export const ORTOGRAFIA: Readonly<Record<string, string>> = {
+  actualizacion: "actualización",
+  asesoria: "asesoría",
+  asignacion: "asignación",
+  autorizacion: "autorización",
+  capacitacion: "capacitación",
+  cartografias: "cartografías",
+  cartograficos: "cartográficos",
+  concesion: "concesión",
+  deposito: "depósito",
+  dia: "día",
+  dias: "días",
+  dictamen: "dictamen", // el portal escribe «DICTÁMEN» en un trámite
+  integracion: "integración",
+  intervencion: "intervención",
+  manifestacion: "manifestación",
+  opinion: "opinión",
+  psicologica: "psicológica",
+  publica: "pública",
+  publico: "público",
+  publicos: "públicos",
+  renovacion: "renovación",
+  revision: "revisión",
+  tarjeton: "tarjetón",
+  tarslado: "traslado", // errata del portal
+  tesoreria: "tesorería",
+  titulacion: "titulación",
+  tramite: "trámite",
+  tramites: "trámites",
+  via: "vía",
+};
+
+const conOrtografia = (minuscula: string) => ORTOGRAFIA[normalizarTexto(minuscula)] ?? minuscula;
+
 /** Palabras que no llevan mayúscula dentro de un nombre propio de dependencia. */
 const MENORES = new Set(["de", "del", "la", "las", "los", "el", "y", "e", "o", "u", "a", "en", "para", "por", "con"]);
 
 /**
- * Convierte un nombre oficial en mayúsculas a uno legible en tipo oración, sin cambiar las palabras
- * (no corrige ortografía: «ASESORIA» queda «Asesoria», igual que en la fuente).
+ * Convierte un nombre oficial en mayúsculas a uno legible en tipo oración y corrige su ortografía con
+ * ORTOGRAFIA (p. ej. «ASESORIA LEGAL Y TERAPIA PSICOLOGICA» → «Asesoría legal y terapia psicológica»).
  * Ej.: «REGULARIZACIÓN DE CONSTRUCCIÓN (MENOR A 60 M2)» → «Regularización de construcción (menor a 60 m²)».
  */
 export function nombreLegible(oficial: string) {
@@ -79,7 +118,7 @@ export function nombreLegible(oficial: string) {
     else if (palabra.toUpperCase() === "H" && texto[posicion + 1] === ".") resultado = "H";
     else {
       const propio = PROPIOS.get(normalizarTexto(palabra));
-      const minuscula = palabra.toLocaleLowerCase("es-MX");
+      const minuscula = conOrtografia(palabra.toLocaleLowerCase("es-MX"));
       resultado = propio ?? (primera ? minuscula.charAt(0).toLocaleUpperCase("es-MX") + minuscula.slice(1) : minuscula);
     }
     primera = false;
@@ -93,8 +132,9 @@ export function nombreDependenciaLegible(oficial: string) {
   return limpio
     .toLocaleLowerCase("es-MX")
     .split(/\s+/)
-    .map((p, i) => {
-      if (SIGLAS.has(p.toUpperCase())) return p.toUpperCase();
+    .map((original, i) => {
+      if (SIGLAS.has(original.toUpperCase())) return original.toUpperCase();
+      const p = conOrtografia(original);
       if (i > 0 && MENORES.has(p)) return p;
       return p.charAt(0).toLocaleUpperCase("es-MX") + p.slice(1);
     })

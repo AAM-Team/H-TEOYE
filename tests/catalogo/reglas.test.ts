@@ -7,6 +7,7 @@ import {
   nombreDependenciaLegible,
   nombreLegible,
   normalizarClave,
+  ORTOGRAFIA,
   rutaEvaluacion,
   slugificar,
 } from "@/lib/catalogo/reglas";
@@ -45,8 +46,28 @@ describe("nombreLegible", () => {
     expect(nombreLegible(oficial)).toBe(esperado);
   });
 
-  it("no corrige la ortografía de la fuente", () => {
-    expect(nombreLegible("ASESORIA LEGAL Y TERAPIA PSICOLOGICA")).toBe("Asesoria legal y terapia psicologica");
+  it.each([
+    ["ASESORIA LEGAL Y TERAPIA PSICOLOGICA", "Asesoría legal y terapia psicológica"],
+    ["MANIFESTACIÓN DE TARSLADO DE DOMINIO POR JUICIO DECLARATIVO DE PROPIEDAD", "Manifestación de traslado de dominio por juicio declarativo de propiedad"],
+    ["DICTÁMEN DE ESTUDIO DE IMPACTO VIAL O MOVILIDAD", "Dictamen de estudio de impacto vial o movilidad"],
+    ["TRAMITE DE TARJETON DE DISCAPACIDAD", "Trámite de tarjetón de discapacidad"],
+    ["PRIMEROS 1000 DIAS DE VIDA", "Primeros 1000 días de vida"],
+    ["PERMISO PARA INSTALAR INFRAESTRUCTURA EN LA VIA PUBLICA", "Permiso para instalar infraestructura en la vía pública"],
+    ["OPINION TÉCNICA DE VIALIDAD", "Opinión técnica de vialidad"],
+  ])("corrige la ortografía: %s", (oficial, esperado) => {
+    expect(nombreLegible(oficial)).toBe(esperado);
+  });
+
+  it("no cambia «el» ni «o», que el corpus a veces acentúa por error", () => {
+    expect(nombreLegible("PAGO DE SERVICIOS DE AGUA O DRENAJE EN EL MUNICIPIO")).toBe("Pago de servicios de agua o drenaje en el municipio");
+  });
+
+  it("ningún nombre del catálogo queda con una palabra del diccionario sin corregir", () => {
+    const pendientes = Object.keys(ORTOGRAFIA).filter((k) => ORTOGRAFIA[k] !== k);
+    for (const t of base.tramites) {
+      const palabras = nombreLegible(t.nombre).toLowerCase().split(/[^a-záéíóúñü]+/);
+      for (const p of palabras) expect(pendientes, `${t.clave}: «${p}»`).not.toContain(p);
+    }
   });
 
   it("deja un nombre no vacío para todos los trámites del catálogo", () => {

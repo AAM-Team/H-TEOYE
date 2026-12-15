@@ -56,9 +56,13 @@ nombre derivados de su nombre oficial y lo avisa con `⚠`. Conviene agregarla a
 
 ## Nombres
 
-El portal publica los nombres en mayúsculas. Se muestran en tipo oración (`nombreLegible`), sin cambiar las
-palabras: no se corrige la ortografía de la fuente («Asesoria», «tarslado»). Se conservan las siglas (DIF, DRO,
-DAP, CADI…), los nombres propios (Hermosillo, Minitas…), «H. Ayuntamiento» y las unidades (`60 M2` → `60 m²`).
+El portal publica los nombres en mayúsculas. Se muestran en tipo oración (`nombreLegible`) y con la ortografía
+corregida según el diccionario `ORTOGRAFIA` de `src/lib/catalogo/reglas.ts`: acentos que faltan («ASESORIA» →
+«Asesoría», «VIA PUBLICA» → «vía pública»), la errata «TARSLADO» → «traslado» y el acento de más «DICTÁMEN» →
+«Dictamen». Casi todas las correcciones salen del propio catálogo, que escribe esas palabras con acento en otros
+trámites. Se conservan las siglas (DIF, DRO, DAP, CADI…), los nombres propios (Hermosillo, Minitas…),
+«H. Ayuntamiento» y las unidades (`60 M2` → `60 m²`). El texto oficial no se modifica: sigue en el catálogo
+extraído, y la búsqueda ignora los acentos, así que encuentra el trámite escrito de cualquier forma.
 Los 25 trámites originales usan el nombre que el equipo verificó a mano (`equivalencias.json`).
 
 ## Modalidad
