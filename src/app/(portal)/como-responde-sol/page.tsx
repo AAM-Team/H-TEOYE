@@ -74,7 +74,7 @@ export default function ComoRespondeSolPage() {
             <li>No hace trámites, no cobra, no agenda citas ni recibe documentos.</li>
             <li>No recibe denuncias: H-TEOYE sólo te lleva al sistema oficial.</li>
             <li>No responde sobre trámites del Estado o de la Federación (pasaporte, INE, IMSS, SAT…) más allá de decirte que no son municipales.</li>
-            <li>No guarda tus conversaciones: el historial vive en tu navegador y se borra al cerrar la página o al empezar una conversación nueva.</li>
+            <li>No guarda tus conversaciones: el historial vive sólo en tu navegador y se borra al cerrar la pestaña o al empezar una conversación nueva.</li>
           </ul>
 
           <h2>Qué datos se tachan antes de enviar tu pregunta a la IA</h2>
