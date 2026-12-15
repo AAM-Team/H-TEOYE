@@ -1,11 +1,12 @@
 /**
  * Carga inicial de H-TEOYE.
  *
- * - Dependencias: se crean/actualizan por slug (idempotente).
- * - Trámites: catálogo oficial de prisma/catalogo/tramites.json mediante el importador
+ * - Dependencias y trámites: catálogo completo del Portal de Trámites mediante el importador
  *   idempotente (el mismo que usa `npm run db:catalogo`).
- * - Datos demostrativos: evaluaciones marcadas con esDemo = true. Sólo se generan si la base
- *   no tiene ninguna; nunca se borran evaluaciones. Desactívalos con SEED_DEMO=false.
+ * - Datos demostrativos: evaluaciones marcadas con esDemo = true, sólo para los 25 trámites
+ *   originales del prototipo (src/lib/catalogo/equivalencias.json). Los demás no reciben datos
+ *   ficticios. Sólo se generan si la base no tiene ninguna; nunca se borran evaluaciones.
+ *   Desactívalos con SEED_DEMO=false.
  * - Cuentas del panel (sólo demostración): se crean si no existen, con la contraseña de SEED_PASSWORD
  *   (ver .env.example). Nunca se sobrescribe una cuenta existente.
  */
@@ -13,8 +14,7 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaClient, Canal, EstadoAccion, EstadoComentario, Problema, Rol } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { DEPENDENCIAS } from "./catalogo/dependencias";
-import { importarCatalogo } from "./catalogo/importar";
+import { importarCatalogo, leerCatalogo } from "./catalogo/importar";
 import { PROBLEMAS_POR_CANAL } from "../src/lib/constantes";
 
 const prisma = new PrismaClient({
@@ -142,15 +142,9 @@ async function sembrarPanel() {
 async function main() {
   const sembrarDemo = process.env.SEED_DEMO !== "false";
 
-  for (const [i, dep] of DEPENDENCIAS.entries()) {
-    await prisma.dependencia.upsert({
-      where: { slug: dep.slug },
-      update: { nombre: dep.nombre, nombreCorto: dep.nombreCorto, descripcion: dep.descripcion, orden: i + 1 },
-      create: { ...dep, orden: i + 1 },
-    });
-  }
-
-  const catalogo = await importarCatalogo(prisma);
+  const { plan } = leerCatalogo();
+  const catalogo = await importarCatalogo(prisma, plan);
+  const originales = plan.tramites.filter((t) => t.anterior).map((t) => t.clave);
 
   // Datos demostrativos: sólo si todavía no existen (nunca se borran evaluaciones).
   const demoExistentes = await prisma.evaluacion.count({ where: { esDemo: true } });
@@ -158,7 +152,7 @@ async function main() {
   let creados = 0;
   if (sembrarDemo && demoExistentes === 0) {
     const azar = prng(20261111);
-    const tramites = await prisma.tramite.findMany({ where: { activo: true }, include: { dependencia: true } });
+    const tramites = await prisma.tramite.findMany({ where: { activo: true, clave: { in: originales } }, include: { dependencia: true } });
     // Sesgo por dependencia para que el tablero muestre diferencias plausibles.
     const sesgo: Record<string, number> = {
       "tesoreria-municipal": 0.4,
@@ -210,7 +204,7 @@ async function main() {
 
   const t = catalogo.totales;
   console.log(
-    `✔ Dependencias: ${DEPENDENCIAS.length} · Catálogo: ${t.creado} creados, ${t.asignado} asignados, ` +
+    `✔ Dependencias: ${plan.dependencias.length} · Catálogo: ${t.creado} creados, ${t.asignado} asignados, ` +
       `${t.actualizado} actualizados, ${t["sin cambios"]} sin cambios · ` +
       `Evaluaciones demo: ${creados ? `+${creados}` : `${demoExistentes} existentes (sin cambios)`}`,
   );

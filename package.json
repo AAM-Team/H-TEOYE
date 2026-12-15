@@ -20,7 +20,8 @@
     "postinstall": "prisma generate",
     "db:catalogo": "tsx prisma/importar-catalogo.ts",
     "asistente:extraer": "node scripts/extraer-tramites.mjs",
-    "asistente:indexar": "node scripts/indexar-tramites.mjs"
+    "asistente:indexar": "node scripts/indexar-tramites.mjs",
+    "verificar:catalogo": "tsx scripts/verificar-catalogo.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",

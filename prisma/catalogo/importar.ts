@@ -1,181 +1,222 @@
 /**
- * Importador idempotente del catálogo oficial de trámites (prisma/catalogo/tramites.json).
+ * Importador idempotente del catálogo completo de trámites.
+ *
+ * Fuente única: src/lib/asistente/tramites-hermosillo.json (generado por `npm run asistente:extraer`),
+ * más src/lib/catalogo/dependencias.ts (slugs y nombres legibles) y src/lib/catalogo/equivalencias.json
+ * (clave anterior de los 25 trámites originales → clave HMO).
  *
  * Garantías:
- * - Nunca borra trámites ni evaluaciones. Conserva el id interno de cada trámite, así que
- *   todas sus evaluaciones y acciones de mejora siguen vinculadas.
- * - Empareja por `clave` (el "id" del catálogo). Si un trámite aún no tiene clave, ocupa el
- *   espacio «por definir» de la misma posición (orden) en su dependencia.
+ * - Nunca borra trámites, dependencias ni evaluaciones. Conserva el id interno de cada trámite, así
+ *   que sus evaluaciones y acciones de mejora siguen vinculadas.
+ * - Empareja por clave HMO; un trámite original se reconoce por su clave anterior y se le asigna la
+ *   clave HMO, dejando la anterior como alias (los QR impresos siguen funcionando).
  * - Sólo escribe cuando algo cambió: ejecutarlo dos veces seguidas no produce cambios.
  * - Un trámite que deja de aparecer en el catálogo se desactiva (activo = false), no se borra.
  * - Todo ocurre en una transacción: o se aplica el catálogo completo, o nada.
+ * - Registra en la bitácora cada importación que cambia algo.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { z } from "zod";
-import { Modalidad, type PrismaClient } from "@prisma/client";
+import type { Modalidad, PrismaClient } from "@prisma/client";
+import { planearCatalogo, type Equivalencia, type Plan } from "../../src/lib/catalogo/plan";
+import type { TramitePortal } from "../../src/lib/catalogo/reglas";
 
-export const TRAMITES_POR_DEPENDENCIA = 5;
+const RAIZ = join(__dirname, "..", "..");
+export const RUTA_CATALOGO = join(RAIZ, "src", "lib", "asistente", "tramites-hermosillo.json");
+export const RUTA_EQUIVALENCIAS = join(RAIZ, "src", "lib", "catalogo", "equivalencias.json");
 
-/** Identificadores del archivo verificado que difieren del slug usado en la base de datos. */
-const ALIAS_DEPENDENCIA: Record<string, string> = {
-  "ordenamiento-desarrollo-urbano": "ordenamiento-y-desarrollo-urbano",
-};
+/** Los trámites desactivados se mueven a posiciones altas para liberar las del catálogo vigente. */
+const ORDEN_ARCHIVO = 10_000;
+const ORDEN_TEMPORAL = 100_000;
 
-const MODALIDADES = { ventanilla: Modalidad.VENTANILLA, en_linea: Modalidad.EN_LINEA, con_formato: Modalidad.CON_FORMATO };
-
-const claveValida = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Usa minúsculas, números y guiones");
-
-const catalogoSchema = z
-  .object({
-    dependencias: z.array(
-      z.object({
-        id: claveValida,
-        nombre: z.string().min(1),
-        tramites: z
-          .array(
-            z.object({
-              id: claveValida,
-              nombre: z.string().trim().min(3),
-              modalidad: z.enum(["ventanilla", "en_linea", "con_formato"]),
-            }),
-          )
-          .length(TRAMITES_POR_DEPENDENCIA, `Cada dependencia debe tener ${TRAMITES_POR_DEPENDENCIA} trámites`),
-      }),
-    ),
-  })
-  .superRefine((c, ctx) => {
-    const vistos = new Set<string>();
-    for (const d of c.dependencias)
-      for (const t of d.tramites) {
-        if (vistos.has(t.id)) ctx.addIssue({ code: "custom", message: `Identificador de trámite repetido: ${t.id}` });
-        vistos.add(t.id);
-      }
-  });
-
-export type Catalogo = z.infer<typeof catalogoSchema>;
-
-export function leerCatalogo(ruta = join(__dirname, "tramites.json")): Catalogo {
-  const r = catalogoSchema.safeParse(JSON.parse(readFileSync(ruta, "utf8")));
-  if (!r.success) {
-    throw new Error("El catálogo no es válido:\n" + r.error.issues.map((i) => ` - ${i.path.join(".")}: ${i.message}`).join("\n"));
-  }
-  return r.data;
+export function leerCatalogo(): { tramites: TramitePortal[]; extraido: string; plan: Plan } {
+  const base = JSON.parse(readFileSync(RUTA_CATALOGO, "utf8")) as { _extraido: string; tramites: TramitePortal[] };
+  const equivalencias = (JSON.parse(readFileSync(RUTA_EQUIVALENCIAS, "utf8")) as { tramites: Equivalencia[] }).tramites;
+  return { tramites: base.tramites, extraido: base._extraido, plan: planearCatalogo(base.tramites, equivalencias) };
 }
 
 export type Accion = "creado" | "asignado" | "actualizado" | "sin cambios";
 
 export type ResultadoImportacion = {
   filas: { dependencia: string; orden: number; clave: string; nombre: string; modalidad: Modalidad; accion: Accion; tramiteId: string }[];
-  desactivados: { dependencia: string; tramiteId: string; nombre: string }[];
+  desactivados: { dependencia: string; tramiteId: string; clave: string | null; nombre: string }[];
+  dependenciasCreadas: string[];
+  dependenciasActualizadas: string[];
+  aliasCreados: string[];
+  avisos: string[];
   totales: Record<Accion, number> & { desactivados: number };
 };
 
-export async function importarCatalogo(prisma: PrismaClient, catalogo: Catalogo = leerCatalogo()): Promise<ResultadoImportacion> {
-  return prisma.$transaction(async (tx) => {
-    const resultado: ResultadoImportacion = {
-      filas: [],
-      desactivados: [],
-      totales: { creado: 0, asignado: 0, actualizado: 0, "sin cambios": 0, desactivados: 0 },
-    };
+export async function importarCatalogo(prisma: PrismaClient, plan: Plan = leerCatalogo().plan): Promise<ResultadoImportacion> {
+  return prisma.$transaction(
+    async (tx) => {
+      const r: ResultadoImportacion = {
+        filas: [],
+        desactivados: [],
+        dependenciasCreadas: [],
+        dependenciasActualizadas: [],
+        aliasCreados: [],
+        avisos: [...plan.avisos],
+        totales: { creado: 0, asignado: 0, actualizado: 0, "sin cambios": 0, desactivados: 0 },
+      };
 
-    for (const depCat of catalogo.dependencias) {
-      const slug = ALIAS_DEPENDENCIA[depCat.id] ?? depCat.id;
-      const dep = await tx.dependencia.findUnique({ where: { slug }, include: { tramites: true } });
-      if (!dep) throw new Error(`No existe la dependencia «${slug}». Ejecuta primero: npm run db:seed`);
-
-      // Una clave del catálogo no puede pertenecer a otra dependencia.
-      const ajenas = await tx.tramite.findMany({
-        where: { clave: { in: depCat.tramites.map((t) => t.id) }, dependenciaId: { not: dep.id } },
-        select: { clave: true },
-      });
-      if (ajenas.length) throw new Error(`Claves ya usadas en otra dependencia: ${ajenas.map((a) => a.clave).join(", ")}`);
-
-      // 1. Planear: emparejar cada entrada con un trámite existente.
-      const usados = new Set<string>();
-      const plan = depCat.tramites.map((entrada, i) => {
-        const orden = i + 1;
-        const existente =
-          dep.tramites.find((t) => t.clave === entrada.id) ??
-          dep.tramites.find((t) => t.clave === null && t.orden === orden && !usados.has(t.id));
-        if (existente) usados.add(existente.id);
-        return { entrada, orden, existente };
-      });
-      const sobrantes = dep.tramites.filter((t) => !usados.has(t.id));
-
-      // 2. Liberar posiciones sólo de los trámites que cambian de orden (evita choques con el índice único).
-      const aMover = [
-        ...plan.filter((p) => p.existente && p.existente.orden !== p.orden).map((p) => p.existente!.id),
-        ...sobrantes.filter((t) => t.activo || t.orden <= TRAMITES_POR_DEPENDENCIA).map((t) => t.id),
-      ];
-      if (aMover.length) {
-        await tx.tramite.updateMany({ where: { id: { in: aMover } }, data: { orden: { increment: 1000 } } });
+      /* ---------- 1. Dependencias ---------- */
+      const depsExistentes = await tx.dependencia.findMany({ include: { alias: true } });
+      const depPorSlug = new Map(depsExistentes.map((d) => [d.slug, d]));
+      const depPorAlias = new Map(depsExistentes.flatMap((d) => d.alias.map((a) => [a.slug, d] as const)));
+      const idDependencia = new Map<string, string>();
+      for (const d of plan.dependencias) {
+        const existente = depPorSlug.get(d.slug) ?? depPorAlias.get(d.slug);
+        let id: string;
+        if (!existente) {
+          id = (await tx.dependencia.create({
+            data: { slug: d.slug, nombre: d.nombre, nombreCorto: d.nombreCorto, descripcion: d.descripcion, orden: d.orden },
+            select: { id: true },
+          })).id;
+          r.dependenciasCreadas.push(d.slug);
+        } else {
+          id = existente.id;
+          const cambios = {
+            ...(existente.slug !== d.slug && { slug: d.slug }),
+            ...(existente.nombre !== d.nombre && { nombre: d.nombre }),
+            ...(existente.nombreCorto !== d.nombreCorto && { nombreCorto: d.nombreCorto }),
+            ...(existente.descripcion !== d.descripcion && { descripcion: d.descripcion }),
+            ...(existente.orden !== d.orden && { orden: d.orden }),
+            ...(!existente.activa && { activa: true }),
+          };
+          if (Object.keys(cambios).length) {
+            await tx.dependencia.update({ where: { id }, data: cambios });
+            r.dependenciasActualizadas.push(d.slug);
+            // Si cambió el slug, el anterior queda como alias para no romper enlaces.
+            if (cambios.slug) d.alias.push(existente.slug);
+          }
+        }
+        idDependencia.set(d.slug, id);
+        for (const slug of d.alias) {
+          const duenio = depPorAlias.get(slug);
+          if (duenio && duenio.id !== id) throw new Error(`El alias de dependencia «${slug}» ya pertenece a otra dependencia`);
+          if (!duenio) {
+            await tx.aliasDependencia.create({ data: { slug, dependenciaId: id } });
+            r.aliasCreados.push(`/dependencias/${slug} → ${d.slug}`);
+          }
+        }
       }
 
-      // 3. Aplicar.
-      for (const { entrada, orden, existente } of plan) {
-        const modalidad = MODALIDADES[entrada.modalidad];
+      /* ---------- 2. Emparejar trámites ---------- */
+      const existentes = await tx.tramite.findMany({ include: { alias: true } });
+      const porClave = new Map(existentes.filter((t) => t.clave).map((t) => [t.clave!, t]));
+      const porAlias = new Map(existentes.flatMap((t) => t.alias.map((a) => [a.clave, t] as const)));
+      const usados = new Set<string>();
+      const emparejados = plan.tramites.map((p) => {
+        const existente =
+          porClave.get(p.clave) ??
+          porAlias.get(p.clave) ??
+          (p.anterior ? (porClave.get(p.anterior) ?? porAlias.get(p.anterior)) : undefined);
+        if (existente) {
+          if (usados.has(existente.id)) throw new Error(`Dos entradas del catálogo apuntan al mismo trámite (${p.clave})`);
+          usados.add(existente.id);
+        }
+        return { p, existente, dependenciaId: idDependencia.get(p.dependenciaSlug)! };
+      });
+      // Un alias no puede coincidir con la clave vigente de otro trámite.
+      const clavesVigentes = new Set(plan.tramites.map((p) => p.clave));
+      for (const a of porAlias.keys()) if (clavesVigentes.has(a) && porClave.has(a)) throw new Error(`La clave ${a} es a la vez alias y clave vigente`);
+
+      /* ---------- 3. Posiciones finales y liberación de las que cambian ---------- */
+      const sobrantes = existentes.filter((t) => !usados.has(t.id));
+      const maxArchivo = new Map<string, number>();
+      for (const t of existentes) if (t.orden >= ORDEN_ARCHIVO && t.orden < ORDEN_TEMPORAL) maxArchivo.set(t.dependenciaId, Math.max(maxArchivo.get(t.dependenciaId) ?? ORDEN_ARCHIVO - 1, t.orden));
+      const destinoSobrante = new Map<string, number>();
+      for (const t of sobrantes) {
+        if (!t.activo && t.orden >= ORDEN_ARCHIVO && t.orden < ORDEN_TEMPORAL) continue; // ya archivado
+        const siguiente = (maxArchivo.get(t.dependenciaId) ?? ORDEN_ARCHIVO - 1) + 1;
+        maxArchivo.set(t.dependenciaId, siguiente);
+        destinoSobrante.set(t.id, siguiente);
+      }
+      const aMover = [
+        ...emparejados.filter((e) => e.existente && (e.existente.orden !== e.p.orden || e.existente.dependenciaId !== e.dependenciaId)).map((e) => e.existente!.id),
+        ...destinoSobrante.keys(),
+      ];
+      if (aMover.length) await tx.tramite.updateMany({ where: { id: { in: aMover } }, data: { orden: { increment: ORDEN_TEMPORAL } } });
+
+      /* ---------- 4. Aplicar ---------- */
+      for (const { p, existente, dependenciaId } of emparejados) {
         let accion: Accion;
         let tramiteId: string;
-
         if (!existente) {
-          const creado = await tx.tramite.create({
-            data: { clave: entrada.id, nombre: entrada.nombre, modalidad, orden, dependenciaId: dep.id },
-          });
+          tramiteId = (await tx.tramite.create({
+            data: { clave: p.clave, nombre: p.nombre, modalidad: p.modalidad, orden: p.orden, dependenciaId },
+            select: { id: true },
+          })).id;
           accion = "creado";
-          tramiteId = creado.id;
         } else {
           tramiteId = existente.id;
           const cambios = {
-            ...(existente.clave !== entrada.id && { clave: entrada.id }),
-            ...(existente.nombre !== entrada.nombre && { nombre: entrada.nombre }),
-            ...(existente.modalidad !== modalidad && { modalidad }),
-            ...(existente.orden !== orden && { orden }),
+            ...(existente.clave !== p.clave && { clave: p.clave }),
+            ...(existente.nombre !== p.nombre && { nombre: p.nombre }),
+            ...(existente.modalidad !== p.modalidad && { modalidad: p.modalidad }),
+            ...(existente.dependenciaId !== dependenciaId && { dependenciaId }),
+            ...((existente.orden !== p.orden || existente.dependenciaId !== dependenciaId) && { orden: p.orden }),
             ...(existente.porDefinir && { porDefinir: false, descripcion: null }),
             ...(!existente.activo && { activo: true }),
           };
-          if (Object.keys(cambios).length === 0) {
-            accion = "sin cambios";
-          } else {
+          if (cambios.dependenciaId) {
+            r.avisos.push(`${p.clave} cambió de dependencia: sus evaluaciones anteriores se quedan en la dependencia original`);
+          }
+          if (Object.keys(cambios).length === 0) accion = "sin cambios";
+          else {
             await tx.tramite.update({ where: { id: existente.id }, data: cambios });
-            accion = existente.clave === null ? "asignado" : "actualizado";
+            accion = existente.clave === p.anterior ? "asignado" : "actualizado";
+          }
+          // La clave que tenía antes (si era otra) queda como alias.
+          if (existente.clave && existente.clave !== p.clave && !porAlias.has(existente.clave)) {
+            await tx.aliasTramite.create({ data: { clave: existente.clave, tramiteId } });
+            porAlias.set(existente.clave, existente);
+            r.aliasCreados.push(`${existente.clave} → ${p.clave}`);
           }
         }
-        resultado.totales[accion]++;
-        resultado.filas.push({ dependencia: slug, orden, clave: entrada.id, nombre: entrada.nombre, modalidad, accion, tramiteId });
+        if (p.anterior && !porAlias.has(p.anterior)) {
+          await tx.aliasTramite.create({ data: { clave: p.anterior, tramiteId } });
+          r.aliasCreados.push(`${p.anterior} → ${p.clave}`);
+        }
+        r.totales[accion]++;
+        r.filas.push({ dependencia: p.dependenciaSlug, orden: p.orden, clave: p.clave, nombre: p.nombre, modalidad: p.modalidad, accion, tramiteId });
       }
 
-      // 4. Trámites fuera del catálogo: se desactivan y se conservan con sus evaluaciones.
-      const archivados = await tx.tramite.aggregate({
-        where: { dependenciaId: dep.id, orden: { gte: 100, lt: 1000 } },
-        _max: { orden: true },
-      });
-      let siguienteOrdenArchivo = Math.max(99, archivados._max.orden ?? 99) + 1;
+      /* ---------- 5. Trámites fuera del catálogo: se desactivan, nunca se borran ---------- */
+      const slugPorId = new Map([...idDependencia].map(([slug, id]) => [id, slug]));
       for (const t of sobrantes) {
-        if (!t.activo && t.orden > TRAMITES_POR_DEPENDENCIA) continue; // ya estaba archivado
-        await tx.tramite.update({ where: { id: t.id }, data: { activo: false, orden: siguienteOrdenArchivo++ } });
-        resultado.desactivados.push({ dependencia: slug, tramiteId: t.id, nombre: t.nombre });
-        resultado.totales.desactivados++;
+        const destino = destinoSobrante.get(t.id);
+        if (destino === undefined) continue;
+        await tx.tramite.update({ where: { id: t.id }, data: { activo: false, orden: destino } });
+        if (t.activo) {
+          r.desactivados.push({ dependencia: slugPorId.get(t.dependenciaId) ?? t.dependenciaId, tramiteId: t.id, clave: t.clave, nombre: t.nombre });
+          r.totales.desactivados++;
+        }
       }
-    }
 
-    const huboCambios =
-      resultado.totales.creado + resultado.totales.asignado + resultado.totales.actualizado + resultado.totales.desactivados > 0;
-    if (huboCambios) {
-      await tx.bitacora.create({
-        data: {
-          accion: "catalogo.importar",
-          entidad: "Tramite",
-          detalle: {
-            totales: resultado.totales,
-            cambios: resultado.filas
-              .filter((f) => f.accion !== "sin cambios")
-              .map((f) => ({ clave: f.clave, accion: f.accion, tramiteId: f.tramiteId })),
-            desactivados: resultado.desactivados,
+      const t = r.totales;
+      const huboCambios =
+        t.creado + t.asignado + t.actualizado + t.desactivados + r.dependenciasCreadas.length + r.dependenciasActualizadas.length + r.aliasCreados.length > 0;
+      if (huboCambios) {
+        await tx.bitacora.create({
+          data: {
+            accion: "catalogo.importar",
+            entidad: "Tramite",
+            detalle: {
+              totales: t,
+              dependenciasCreadas: r.dependenciasCreadas,
+              dependenciasActualizadas: r.dependenciasActualizadas,
+              alias: r.aliasCreados,
+              cambios: r.filas.filter((f) => f.accion !== "sin cambios").map((f) => ({ clave: f.clave, accion: f.accion, tramiteId: f.tramiteId })),
+              desactivados: r.desactivados,
+            },
           },
-        },
-      });
-    }
-    return resultado;
-  });
+        });
+      }
+      return r;
+    },
+    // 196 trámites en una sola transacción: más tiempo que el predeterminado (5 s) para bases remotas.
+    { timeout: 120_000, maxWait: 15_000 },
+  );
 }
