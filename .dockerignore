@@ -1,9 +1,11 @@
 node_modules
 .next
-.next-production
+.amplify
 .git
 .local
+.lab
+.secrets
+coverage
 *.log
-.env.local
+.env
 .env*.local
-

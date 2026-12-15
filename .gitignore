@@ -1,64 +1,43 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/.local/
+# Dependencias
 /node_modules
 /.pnp
 .pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
-# testing
-/coverage
-
-# next.js
+# Compilación
 /.next/
-/.next-production/
+/.amplify/
 /out/
-
-# production
 /build
+*.tsbuildinfo
+next-env.d.ts
 
-# misc
-.DS_Store
-Thumbs.db
-desktop.ini
-*.pem
-*.log
-.idea/
-.vscode/*
-!.vscode/extensions.json
+# Pruebas y herramientas locales
+/coverage
+/.local/
+/.lab/
 
-# herramientas locales de agentes / editores (configuración por máquina)
-/.claude/
+# Amplify Gen 3: estado de esta máquina y secretos del stack local
+amplify.local.json
+/.secrets/
 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files: NUNCA subir claves (Gemini, base de datos, sal de límites). Sólo la plantilla.
+# Variables de entorno: NUNCA subir claves. Sólo la plantilla.
 .env*
 !.env.example
 *.env
 secrets*.json
+*.pem
 *.key
 *.p12
 *.pfx
 
-# vercel
-.vercel
+# Sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-# Configuración local del editor
-.kiro/
-
-# Registros locales del laboratorio de Sol (sin claves ni datos personales)
-.lab/
+# Registros
+*.log
+npm-debug.log*

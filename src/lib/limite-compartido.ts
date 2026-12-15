@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { consumirCupo } from "@/lib/limite-envios";
 
 /**
- * Límite de uso compartido entre todas las instancias del servidor (Vercel ejecuta varias
+ * Límite de uso compartido entre todas las instancias del servidor (Amplify ejecuta varias
  * a la vez, cada una con su propia memoria). Usa una ventana fija guardada en PostgreSQL.
  *
  * Privacidad: la clave guardada es un HMAC con una sal secreta (LIMITE_SAL); la IP nunca

@@ -18,7 +18,7 @@ export default function AppleIcon() {
           background: COLORES_MARCA.crema,
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+        {/* eslint-disable-next-line jsx-a11y/alt-text */}
         <img src={aDataUri(SVG_SOLECITO)} width={140} height={140} />
       </div>
     ),

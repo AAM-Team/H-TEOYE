@@ -5,7 +5,7 @@ import { mismoOrigen } from "@/lib/red/origen";
 const h = (valores: Record<string, string>) => new Headers(valores);
 
 describe("ipCliente", () => {
-  it("en producción usa x-real-ip por defecto (Vercel)", () => {
+  it("en producción usa x-real-ip por defecto", () => {
     expect(ipCliente(h({ "x-real-ip": "203.0.113.7", "x-forwarded-for": "1.1.1.1" }), { produccion: true })).toBe("203.0.113.7");
   });
 

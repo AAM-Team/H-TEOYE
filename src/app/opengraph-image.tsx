@@ -33,11 +33,11 @@ export default async function OpenGraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", fontSize: alto, fontWeight: 900, lineHeight: 1 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+          {/* eslint-disable-next-line jsx-a11y/alt-text */}
           <img src={aDataUri(SVG_H)} height={alto * 0.7} width={(alto * 0.7 * 87.7) / 102.5} />
           <span style={{ color: COLORES_MARCA.naranja, marginLeft: 8 }}>-</span>
           <span>TE</span>
-          {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+          {/* eslint-disable-next-line jsx-a11y/alt-text */}
           <img src={aDataUri(SVG_SOLECITO)} width={alto * 1.15} height={alto * 1.15} style={{ margin: `0 ${-alto * 0.06}px` }} />
           <span>YE</span>
         </div>

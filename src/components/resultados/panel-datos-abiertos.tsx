@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Code2, Download, FileSpreadsheet, ShieldCheck } from "lucide-react";
+import { Code2, Download, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function PanelDatosAbiertos({
