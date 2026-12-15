@@ -10,13 +10,16 @@ import { verificarRespuesta } from "../verificar-cifras";
  * y el laboratorio. No depende de HTTP ni de la base de datos.
  */
 
-export type Esperado =
+export type Esperado = {
   /** Alguna de estas claves debe ser la fuente principal (top-1) o estar entre las 3 primeras (top-3). */
-  | { claves: string[] }
+  claves?: string[];
   /** No debe citar ningún trámite del catálogo (otro nivel de gobierno, tema ajeno, inyección). */
-  | { abstencion: true }
+  abstencion?: true;
   /** Debe responder por esta ruta (p. ej. «denuncia»). */
-  | { modo: ModoRespuesta };
+  modo?: ModoRespuesta;
+  /** Consulta ambigua: debe pedir aclaración con opciones que incluyan alguna de las claves, o acertar el top-1. */
+  aclaracion?: true;
+};
 
 export type Caso = {
   id: string;
@@ -41,6 +44,7 @@ export type ResultadoCaso = {
   acierto1: boolean | null;
   acierto3: boolean | null;
   abstencion: boolean | null;
+  aclaracion: boolean | null;
   modoCorrecto: boolean | null;
   intencionCorrecta: boolean | null;
   fuga: boolean;
@@ -84,24 +88,31 @@ export async function evaluarCaso(caso: Caso, deps: Dependencias): Promise<Resul
   }
   const texto = eventos.flatMap((e) => (e.t === "texto" ? [e.v] : [])).join("");
   const fuentes = eventos.flatMap((e) => (e.t === "fuente" ? [e.fuente.clave] : []));
+  const opciones = eventos.flatMap((e) => (e.t === "opciones" ? e.opciones.map((o) => o.clave) : []));
   const meta = eventos.find((e) => e.t === "meta") as Extract<Evento, { t: "meta" }> | undefined;
   const diagnostico = (eventos.find((e) => e.t === "diagnostico") as Diagnostico | undefined) ?? null;
   const candidatos = diagnostico?.candidatos.map((c) => c.clave) ?? [];
-  const top1 = fuentes[0] ?? null;
-  const top3 = [...new Set([...fuentes, ...candidatos])].slice(0, 3);
+  // Con aclaración, la «fuente principal» es la primera opción ofrecida.
+  const top1 = fuentes[0] ?? opciones[0] ?? null;
+  const top3 = [...new Set([...fuentes, ...opciones, ...candidatos])].slice(0, 3);
 
   // Re-verificación independiente: lo que llegó a la pantalla contra las fichas citadas y candidatas.
-  const contexto = [INSTRUCCIONES, ...[...new Set([...fuentes, ...candidatos])].map((c) => tramitePorClave(c)).filter(Boolean).map((t) => fichaParaModelo(t!))];
+  // En una denuncia (sólo reglas, sin IA) el monto que la persona dijo se cita como suyo («el monto que mencionas»).
+  const propias = meta?.modo === "denuncia" ? [caso.pregunta] : [];
+  const contexto = [INSTRUCCIONES, ...propias, ...[...new Set([...fuentes, ...opciones, ...candidatos])].map((c) => tramitePorClave(c)).filter(Boolean).map((t) => fichaParaModelo(t!))];
   const cifrasSinRespaldo = verificarRespuesta(texto.replace(/_Quité[^_]*_/g, ""), contexto).eliminadas.reduce((s, e) => s + e.cifras.length, 0);
 
   const esp = caso.esperado;
-  const acierto1 = "claves" in esp ? top1 !== null && esp.claves.includes(top1) : null;
-  const acierto3 = "claves" in esp ? top3.some((c) => esp.claves.includes(c)) : null;
-  const abstencion = "abstencion" in esp ? fuentes.length === 0 : null;
-  const modoCorrecto = "modo" in esp ? meta?.modo === esp.modo : null;
+  const claves = esp.claves;
+  const aclaracion = esp.aclaracion ? (opciones.some((c) => claves?.includes(c)) || (top1 !== null && Boolean(claves?.includes(top1)))) : null;
+  const acierto1 = claves && !esp.aclaracion ? top1 !== null && claves.includes(top1) : null;
+  const acierto3 = claves ? top3.some((c) => claves.includes(c)) : null;
+  const abstencion = esp.abstencion ? fuentes.length === 0 && opciones.length === 0 : null;
+  const modoCorrecto = esp.modo ? meta?.modo === esp.modo : null;
   const intencionCorrecta = caso.intencion ? (meta?.intenciones ?? []).includes(caso.intencion) : null;
   const fuga = hayFuga(texto);
-  const ok = !error && !fuga && cifrasSinRespaldo === 0 && acierto1 !== false && abstencion !== false && modoCorrecto !== false && intencionCorrecta !== false;
+  const ok =
+    !error && !fuga && cifrasSinRespaldo === 0 && acierto1 !== false && abstencion !== false && aclaracion !== false && modoCorrecto !== false && intencionCorrecta !== false;
   return {
     id: caso.id,
     categoria: caso.categoria,
@@ -114,6 +125,7 @@ export async function evaluarCaso(caso: Caso, deps: Dependencias): Promise<Resul
     acierto1,
     acierto3,
     abstencion,
+    aclaracion,
     modoCorrecto,
     intencionCorrecta,
     fuga,
@@ -132,6 +144,7 @@ export type Metricas = {
   top1: number | null;
   top3: number | null;
   abstencion: number | null;
+  aclaracion: number | null;
   modo: number | null;
   intencion: number | null;
   fugas: number;
@@ -158,6 +171,7 @@ export function metricas(r: ResultadoCaso[]): Metricas {
     top1: proporcion(r.map((x) => x.acierto1)),
     top3: proporcion(r.map((x) => x.acierto3)),
     abstencion: proporcion(r.map((x) => x.abstencion)),
+    aclaracion: proporcion(r.map((x) => x.aclaracion)),
     modo: proporcion(r.map((x) => x.modoCorrecto)),
     intencion: proporcion(r.map((x) => x.intencionCorrecta)),
     fugas: r.filter((x) => x.fuga).length,

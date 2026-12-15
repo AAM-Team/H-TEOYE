@@ -22,7 +22,7 @@ const archivo = argumento("archivo", "tests/asistente/examen.json")!;
 const casos = (JSON.parse(readFileSync(archivo, "utf8")) as { casos: Caso[] }).casos;
 
 const fila = (nombre: string, m: Metricas) =>
-  `| ${nombre.padEnd(14)} | ${String(m.casos).padStart(5)} | ${pct(m.top1).padStart(8)} | ${pct(m.top3).padStart(8)} | ${pct(m.abstencion).padStart(10)} | ${String(m.fugas).padStart(5)} | ${String(m.cifrasSinRespaldo).padStart(7)} | ${String(m.p50).padStart(6)} | ${String(m.p95).padStart(6)} |`;
+  `| ${nombre.padEnd(14)} | ${String(m.casos).padStart(5)} | ${pct(m.top1).padStart(8)} | ${pct(m.top3).padStart(8)} | ${pct(m.abstencion).padStart(10)} | ${pct(m.aclaracion).padStart(10)} | ${pct(m.modo).padStart(8)} | ${String(m.fugas).padStart(5)} | ${String(m.cifrasSinRespaldo).padStart(7)} | ${String(m.p50).padStart(6)} | ${String(m.p95).padStart(6)} |`;
 
 async function main() {
   const inicio = Date.now();
@@ -34,8 +34,8 @@ async function main() {
   process.stdout.write("\r" + " ".repeat(50) + "\r");
 
   console.log(`\nExamen de Sol · modo ${modo} · partición ${particion}${categoria ? ` · categoría ${categoria}` : ""} · ${((Date.now() - inicio) / 1000).toFixed(1)} s\n`);
-  console.log("| Categoría      | Casos |    Top-1 |    Top-3 | Abstención | Fugas | Cifras* | p50 ms | p95 ms |");
-  console.log("|----------------|-------|----------|----------|------------|-------|---------|--------|--------|");
+  console.log("| Categoría      | Casos |    Top-1 |    Top-3 | Abstención | Aclaración |     Ruta | Fugas | Cifras* | p50 ms | p95 ms |");
+  console.log("|----------------|-------|----------|----------|------------|------------|----------|-------|---------|--------|--------|");
   for (const [cat, m] of Object.entries(r.porCategoria).sort()) console.log(fila(cat, m));
   console.log(fila("TOTAL", r.total));
   console.log(`\n* Cifras sin respaldo en lo que llegó a la pantalla. Oraciones quitadas por la verificación: ${r.total.eliminadasPorVerificacion}.`);
@@ -49,6 +49,7 @@ async function main() {
         x.error && `error: ${x.error}`,
         x.acierto1 === false && `top-1 ${x.top1 ?? "ninguno"}`,
         x.abstencion === false && `citó ${x.top1}`,
+      x.aclaracion === false && `sin aclaración útil (top-1 ${x.top1 ?? "ninguno"})`,
         x.modoCorrecto === false && `ruta ${x.ruta}`,
         x.intencionCorrecta === false && `intención ${x.intenciones.join(",") || "ninguna"}`,
         x.fuga && "FUGA",
