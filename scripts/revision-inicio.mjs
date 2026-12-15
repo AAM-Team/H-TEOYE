@@ -40,8 +40,22 @@ const TAMANOS = [
 const OBSERVADORES = () => {
   window.__cls = 0;
   window.__lcp = 0;
+  window.__cambios = [];
+  // Además del total, se guarda qué se movió en cada cambio de diseño, para explicar un CLS alto.
+  const describir = (x) => {
+    const n = x.node;
+    const el = n?.nodeType === 1 ? n : n?.parentElement;
+    if (!el) return "(nodo ya no existe)";
+    const clase = String(el.className?.baseVal ?? el.className ?? "").split(" ").slice(0, 3).join(".");
+    const texto = (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 30);
+    return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${clase ? `.${clase}` : ""} «${texto}» y ${Math.round(x.previousRect.top)}→${Math.round(x.currentRect.top)}, alto ${Math.round(x.previousRect.height)}→${Math.round(x.currentRect.height)}`;
+  };
   new PerformanceObserver((l) => {
-    for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
+    for (const e of l.getEntries()) {
+      if (e.hadRecentInput) continue;
+      window.__cls += e.value;
+      if (e.value >= 0.01) window.__cambios.push({ valor: Number(e.value.toFixed(3)), ms: Math.round(e.startTime), fuentes: e.sources.slice(0, 3).map(describir) });
+    }
   }).observe({ type: "layout-shift", buffered: true });
   new PerformanceObserver((l) => {
     const ultima = l.getEntries().at(-1);
@@ -101,6 +115,7 @@ async function medir(pagina) {
       alto,
       tapa,
       cls: Number(window.__cls.toFixed(3)),
+      cambios: window.__cambios,
       lcp: Math.round(window.__lcp),
       tituloPx: h1 ? parseFloat(getComputedStyle(h1).fontSize) : null,
       altoTotal: document.documentElement.scrollHeight,
@@ -178,7 +193,10 @@ for (const r of reporte) {
   if (r.recortados.length) problemas.push(`${r.vista}: texto recortado ${r.recortados.join(", ")}`);
   if (r.sinScroll && !r.tituloVisible) problemas.push(`${r.vista}: el título no se ve sin hacer scroll`);
   if (r.sinScroll && !r.ctaVisible) problemas.push(`${r.vista}: «Evaluar un trámite» no se ve sin scroll (termina en ${r.ctaBottom} px, pantalla de ${r.alto} px)`);
-  if (r.cls >= 0.1) problemas.push(`${r.vista}: CLS ${r.cls}`);
+  if (r.cls >= 0.1) {
+    const detalle = (r.cambios ?? []).map((c) => `\n     ${c.valor} a los ${c.ms} ms: ${c.fuentes.join(" | ")}`).join("");
+    problemas.push(`${r.vista}: CLS ${r.cls}${detalle}`);
+  }
   if (r.vista === "360x640-red-lenta" && r.lcp >= 2500) problemas.push(`${r.vista}: LCP ${r.lcp} ms`);
   if (r.tapa.length) problemas.push(`${r.vista}: el botón del asistente tapa ${r.tapa.join(", ")}`);
 }
