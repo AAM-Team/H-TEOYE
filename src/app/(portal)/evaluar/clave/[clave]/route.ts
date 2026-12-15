@@ -14,7 +14,7 @@ import { rutaEvaluacion } from "@/lib/catalogo/reglas";
  */
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request, ctx: RouteContext<"/evaluar/clave/[clave]">) {
+export async function GET(_req: Request, ctx: RouteContext<"/evaluar/clave/[clave]">) {
   const { clave } = await ctx.params;
   const t = await resolverTramitePorClave(clave);
   const destino = !t
@@ -24,6 +24,7 @@ export async function GET(req: Request, ctx: RouteContext<"/evaluar/clave/[clave
       : `/evaluar/${encodeURIComponent(t.id)}`;
   return new Response(null, {
     status: t?.esAlias ? 308 : 307,
-    headers: { location: new URL(destino, req.url).toString(), "cache-control": "no-store" },
+    // Ruta relativa: detrás de un proxy, req.url puede ser la dirección interna (http) del servidor.
+    headers: { location: destino, "cache-control": "no-store" },
   });
 }

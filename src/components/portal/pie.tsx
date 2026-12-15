@@ -36,6 +36,7 @@ export function Pie() {
           <h2 className="text-sm font-semibold text-white">Transparencia</h2>
           <ul className="mt-3 space-y-1 text-sm text-white/70">
             <li><Link className="-mx-1 inline-block rounded px-1 py-1 transition-colors hover:text-white focus-visible:text-white" href="/metodologia">Metodología</Link></li>
+            <li><Link className="-mx-1 inline-block rounded px-1 py-1 transition-colors hover:text-white focus-visible:text-white" href="/como-responde-sol">Cómo responde Sol</Link></li>
             <li><Link className="-mx-1 inline-block rounded px-1 py-1 transition-colors hover:text-white focus-visible:text-white" href="/privacidad">Aviso de privacidad</Link></li>
             <li><Link className="-mx-1 inline-block rounded px-1 py-1 transition-colors hover:text-white focus-visible:text-white" href="/acciones">Mejoras en marcha</Link></li>
             <li><Link className="-mx-1 inline-block rounded px-1 py-1 transition-colors hover:text-white focus-visible:text-white" href="/panel/login">Acceso para funcionarios</Link></li>

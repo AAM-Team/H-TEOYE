@@ -44,6 +44,7 @@ const PUBLICAS = [
   ["acciones", "/acciones"],
   ["metodologia", "/metodologia"],
   ["privacidad", "/privacidad"],
+  ["como-responde-sol", "/como-responde-sol"],
   ["panel-login", "/panel/login"],
 ];
 const PANEL = [

@@ -1,0 +1,128 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { EncabezadoPagina } from "@/components/portal/encabezado-pagina";
+import { Prosa } from "@/components/portal/prosa";
+import { CAMPOS, FUENTE_TRAMITES, TOTAL_TRAMITES, TRAMITES, URL_DENUNCIAS, camposFaltantes, fechaLegible } from "@/lib/asistente/catalogo";
+import { MARCA_REDACCION } from "@/lib/validaciones/datos-personales";
+
+export const metadata: Metadata = {
+  title: "Cómo responde Sol",
+  description: "Fuentes, funcionamiento, límites y verificación de cifras del asistente «Sol» de H-TEOYE.",
+};
+
+/** Cuántos trámites no publican cada dato, calculado del catálogo en cada compilación. */
+function faltantesPorCampo() {
+  const conteo = new Map<string, number>();
+  for (const t of TRAMITES) for (const c of camposFaltantes(t)) conteo.set(c, (conteo.get(c) ?? 0) + 1);
+  return (Object.keys(CAMPOS) as (keyof typeof CAMPOS)[])
+    .map((c) => ({ campo: CAMPOS[c], total: conteo.get(c) ?? 0 }))
+    .filter((x) => x.total > 0)
+    .sort((a, b) => b.total - a.total);
+}
+
+export default function ComoRespondeSolPage() {
+  const fecha = fechaLegible();
+  const faltantes = faltantesPorCampo();
+  const conFundamento = TRAMITES.filter((t) => t.fundamento?.trim()).length;
+  return (
+    <>
+      <EncabezadoPagina
+        migas={[{ href: "/", etiqueta: "Inicio" }, { etiqueta: "Cómo responde Sol" }]}
+        titulo="Cómo responde Sol"
+        descripcion={`De dónde sale la información del asistente, qué hace, qué no hace y cómo comprobamos sus cifras. Catálogo consultado el ${fecha}.`}
+      />
+      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <Prosa>
+          <h2>De dónde sale la información</h2>
+          <p>
+            Sol responde con los {TOTAL_TRAMITES} trámites que publica el{" "}
+            <a href={FUENTE_TRAMITES} target="_blank" rel="noopener noreferrer">
+              Portal de Trámites y Servicios del Ayuntamiento de Hermosillo
+            </a>
+            . Descargamos esas fichas cada cierto tiempo; la última vez fue el <strong>{fecha}</strong>. Si el portal cambia
+            después de esa fecha, Sol no lo sabe hasta la siguiente descarga. Cada respuesta indica de qué trámite salió, enlaza
+            al portal oficial y repite la fecha de consulta.
+          </p>
+          <p>H-TEOYE es un proyecto ciudadano independiente. No es un servicio oficial del Ayuntamiento y Sol no habla en su nombre.</p>
+
+          <h2>Qué hace</h2>
+          <ul>
+            <li>Te dice requisitos, costo, plazo, horario, teléfono, dirección y si el trámite se hace en línea, tal como los publica el portal.</li>
+            <li>
+              Cuando la pregunta es clara (por ejemplo, «¿cuánto cuesta el permiso de carga y descarga?»), responde directo desde la
+              ficha oficial, sin inteligencia artificial.
+            </li>
+            <li>
+              Cuando la pregunta es más abierta, usa inteligencia artificial (Gemini, de Google) con las fichas que más se parecen a tu
+              pregunta, y sólo con ellas.
+            </li>
+            <li>
+              Si la inteligencia artificial no está disponible o tarda demasiado, te muestra la ficha oficial del trámite más parecido.
+            </li>
+            <li>
+              Te lleva a <Link href="/dependencias">evaluar la atención</Link> que recibiste y, si te pidieron un pago no oficial o te
+              trataron mal, al{" "}
+              <a href={URL_DENUNCIAS} target="_blank" rel="noopener noreferrer">
+                sistema oficial de quejas y denuncias
+              </a>
+              .
+            </li>
+          </ul>
+
+          <h2>Qué no hace</h2>
+          <ul>
+            <li>No hace trámites, no cobra, no agenda citas ni recibe documentos.</li>
+            <li>No recibe denuncias: H-TEOYE sólo te lleva al sistema oficial.</li>
+            <li>No responde sobre trámites del Estado o de la Federación (pasaporte, INE, IMSS, SAT…) más allá de decirte que no son municipales.</li>
+            <li>No guarda tus conversaciones: el historial vive en tu navegador y se borra al cerrar la página o al empezar una conversación nueva.</li>
+          </ul>
+
+          <h2>Qué datos se tachan antes de enviar tu pregunta a la IA</h2>
+          <p>
+            Antes de que tu mensaje salga hacia la inteligencia artificial, se reemplazan por «{MARCA_REDACCION}» estos datos: correos
+            electrónicos, CURP, RFC, números de teléfono y secuencias largas de dígitos (folios, expedientes, cuentas o tarjetas). No
+            hace falta que compartas tu nombre ni ningún dato personal para preguntar.
+          </p>
+
+          <h2>Cómo comprobamos las cifras</h2>
+          <p>
+            Cada oración de una respuesta generada por la IA se revisa antes de mostrarse. Si menciona un monto en pesos, una cantidad
+            en UMA o VUMAV, un plazo, un teléfono o una hora que no aparece en las fichas oficiales que se usaron para responder, esa
+            oración se quita y la respuesta te avisa. Un monto convertido o redondeado (por ejemplo, de VUMAV a pesos) también se quita,
+            porque no está publicado así.
+          </p>
+
+          <h2>Cuando el portal no publica un dato</h2>
+          <p>
+            Sol lo dice tal cual («el Ayuntamiento no publica este dato»), te da el teléfono o correo oficial para confirmarlo y te ofrece
+            el botón <strong>«Avísanos que falta este dato»</strong>. Ese aviso es anónimo: sólo cuenta cuántas veces se pidió cada dato
+            de cada trámite por día, sin texto ni datos de quien avisa.
+          </p>
+          {faltantes.length > 0 && (
+            <>
+              <p>Datos que no publica el portal, según la consulta del {fecha}:</p>
+              <ul>
+                {faltantes.map((f) => (
+                  <li key={f.campo}>
+                    {f.campo.charAt(0).toUpperCase() + f.campo.slice(1)}: {f.total} de {TOTAL_TRAMITES} trámites
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <p>
+            El portal también publica el fundamento jurídico de {conFundamento} de los {TOTAL_TRAMITES} trámites.
+          </p>
+
+          <h2>Límites conocidos</h2>
+          <ul>
+            <li>Si tu pregunta es muy general («licencia»), Sol puede elegir un trámite que no es el tuyo: revisa el nombre en la fuente.</li>
+            <li>La IA puede equivocarse al redactar aunque las cifras se comprueben. Ante cualquier duda, confirma con la dependencia.</li>
+            <li>Los costos en UMA o VUMAV cambian cada año: el monto en pesos lo confirma la dependencia.</li>
+            <li>Para cuidar el servicio hay un número máximo de mensajes por persona y por día.</li>
+          </ul>
+        </Prosa>
+      </div>
+    </>
+  );
+}
