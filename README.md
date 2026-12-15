@@ -173,6 +173,7 @@ Si desarrollas desde otro dispositivo en el puerto 3000, agrega su IP a `allowed
 | `npm run verificar:catalogo` | Comprueba que los 196 trámites se pueden evaluar (también en la CI) |
 | `npm run asistente:chat` / `asistente:examen` / `asistente:ataques` / `asistente:carga` | Laboratorio de Sol en la terminal: conversación con diagnóstico, examen de calidad, ataques de inyección y prueba de límites (ver [`docs/LABORATORIO.md`](docs/LABORATORIO.md)) |
 | `npm run revision:inicio` | Prueba visual de la página de inicio en 10 tamaños, con red lenta y sin JavaScript (scroll horizontal, recortes, CLS, LCP, título y botón visibles). También en la CI |
+| `npm run revision:asistente` | Prueba del asistente en un navegador real: panel, pantalla completa, Esc, foco, móvil, teclado y axe. También en la CI |
 | `npm run revision:visual` | Capturas en móvil y escritorio y revisión de accesibilidad (axe, WCAG AA) con el sitio en marcha |
 | `npm run db:reset` | **Borra** la base local y la vuelve a crear (sólo desarrollo) |
 | `npm run db:studio` | Explorador visual de la base de datos |

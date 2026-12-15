@@ -62,3 +62,5 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run revision:inicio -- --sitio http://localhost:3000 --etiqueta ci
+      - name: Asistente en burbuja, panel, pantalla completa y móvil (Playwright + axe)
+        run: npm run revision:asistente -- --sitio http://localhost:3000

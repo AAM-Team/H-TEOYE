@@ -59,6 +59,30 @@ trámite en su portal», con el teléfono o correo oficial. El widget ofrece **�
 una vez por conexión, trámite, campo y día (hash salado), máximo 20 avisos por hora, y sólo para campos que de
 verdad faltan.
 
+## Estados del widget
+
+`src/components/asistente/`: una sola conversación (`use-conversacion.ts`, compartida con
+`proveedor-conversacion.tsx` en el layout del portal) y tres estados (`asistente-flotante.tsx`):
+
+| Estado | Cómo se abre | Accesibilidad |
+|---|---|---|
+| Burbuja | — | Botón con `aria-expanded` y `aria-haspopup="dialog"` |
+| Panel (≥ 640 px) | Tocar la burbuja | `role="dialog"`, no modal; Esc cierra y el foco vuelve a la burbuja |
+| Pantalla completa | Botón «Pantalla completa»; en móvil (< 640 px) abrir lleva directo aquí | `aria-modal="true"`, foco atrapado con Tab y Shift+Tab, la página de fondo no se desplaza; Esc vuelve al panel (o cierra en móvil) |
+
+- **`/asistente`**: Sol a pantalla completa en su propia página, con enlace para compartir; ahí no se muestra
+  la burbuja. Botón «Abrir en su propia página» en la pantalla completa.
+- **Historial**: sólo en `sessionStorage` del navegador (máx. 30 mensajes). Sobrevive a cambiar de estado, a
+  recargar y a ir a `/asistente`; se borra al cerrar la pestaña o con «Nueva conversación». Si el almacenamiento
+  falla, sigue en memoria.
+- **Lectores de pantalla**: la lista es `role="log"`; la respuesta completa se anuncia una sola vez en una
+  región `aria-live="polite"` (no cada fragmento del stream).
+- **Móvil**: alto con `100dvh` y, en pantalla completa, el alto visible real (`visualViewport`) para que el
+  teclado no tape el campo; márgenes con `env(safe-area-inset-*)`; desplazamiento automático sólo si la persona
+  está al final; objetivos táctiles de 44 px o más.
+- **Pruebas**: `tests/componentes/asistente.test.tsx` (Testing Library + jsdom) y `npm run revision:asistente`
+  (Playwright + axe, 25 comprobaciones).
+
 ## Formato del stream
 
 `POST /api/asistente` responde `application/x-ndjson`: un evento JSON por línea (`eventos.ts`):

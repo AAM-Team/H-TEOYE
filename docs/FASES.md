@@ -95,3 +95,10 @@ JavaScript). Capturas en `.local/capturas/inicio/{antes,despues}/` (no se guarda
 Después: sin scroll horizontal de 320 a 1920 px, sin recortes, título y botón principal visibles sin scroll en
 360×640 y 1366×768, CLS ≤ 0.03, LCP 1.7 s en móvil con red lenta, contenido visible sin JavaScript.
 
+## Experiencia · Bloque C — Pantalla completa del asistente ✅
+
+Burbuja, panel y pantalla completa con la misma conversación (contexto en el layout del portal, guardada sólo
+en `sessionStorage`), página `/asistente` para compartir, foco atrapado, Esc, anuncio único para lectores de
+pantalla, alto visible con el teclado móvil y safe-area. Pruebas: 9 de componentes (Testing Library + jsdom)
+y 25 comprobaciones en Chromium (`npm run revision:asistente`, también en la CI). Ver `docs/ASISTENTE.md`.
+
