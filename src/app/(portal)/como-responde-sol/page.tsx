@@ -53,11 +53,23 @@ export default function ComoRespondeSolPage() {
               ficha oficial, sin inteligencia artificial.
             </li>
             <li>
-              Cuando la pregunta es más abierta, usa inteligencia artificial (Gemini, de Google) con las fichas que más se parecen a tu
-              pregunta, y sólo con ellas.
+              Entiende faltas de ortografía y formas de hablar de Sonora («ocupo», «troca», «corralón», «carnita asada»).
             </li>
             <li>
-              Si la inteligencia artificial no está disponible o tarda demasiado, te muestra la ficha oficial del trámite más parecido.
+              Si tu pregunta puede referirse a varios trámites («licencia»), te pregunta cuál con botones para elegir, en lugar de
+              adivinar.
+            </li>
+            <li>
+              Cuando la pregunta es más abierta, la inteligencia artificial (Gemini, de Google) sólo <strong>elige</strong> entre los
+              trámites del catálogo; la respuesta sale de la ficha oficial. Si hace falta redactar, lo hace sólo con esa ficha.
+            </li>
+            <li>
+              Si la inteligencia artificial no está disponible o tarda demasiado, te muestra la ficha oficial del trámite, pero sólo si se
+              parece lo suficiente a tu pregunta. Si no encuentra uno, te lo dice en lugar de mostrarte una ficha al azar.
+            </li>
+            <li>
+              Si un trámite tiene al menos 5 evaluaciones ciudadanas, te da un consejo basado en ellas (por ejemplo, qué es lo peor
+              calificado). Sólo usa totales, nunca evaluaciones individuales.
             </li>
             <li>
               Te lleva a <Link href="/dependencias">evaluar la atención</Link> que recibiste y, si te pidieron un pago no oficial o te
@@ -65,7 +77,8 @@ export default function ComoRespondeSolPage() {
               <a href={URL_DENUNCIAS} target="_blank" rel="noopener noreferrer">
                 sistema oficial de quejas y denuncias
               </a>
-              .
+              . Si le dices cuánto te cobraron, lo compara con el costo que publica el portal, y la encuesta se abre con la pregunta del
+              pago no oficial ya marcada (puedes cambiarla).
             </li>
           </ul>
 
@@ -90,8 +103,15 @@ export default function ComoRespondeSolPage() {
           <ul>
             <li>No hace trámites, no cobra, no agenda citas ni recibe documentos.</li>
             <li>No recibe denuncias: H-TEOYE sólo te lleva al sistema oficial.</li>
-            <li>No responde sobre trámites del Estado o de la Federación (pasaporte, INE, IMSS, SAT…) más allá de decirte que no son municipales.</li>
+            <li>
+              No responde sobre trámites del Estado o de la Federación (pasaporte, INE, IMSS, SAT…): te dice qué dependencia los atiende
+              y, si comprobamos que funciona, su sitio oficial.
+            </li>
             <li>No guarda tus conversaciones: el historial vive sólo en tu navegador y se borra al cerrar la pestaña o al empezar una conversación nueva.</li>
+            <li>
+              Para mejorar, sólo cuenta cuántas preguntas no pudo responder y cuántas personas respondieron «¿Te sirvió?», por tipo de
+              respuesta y trámite. No guarda el texto de tu pregunta ni datos tuyos.
+            </li>
           </ul>
 
           <h2>Qué datos se tachan antes de enviar tu pregunta a la IA</h2>
@@ -133,7 +153,11 @@ export default function ComoRespondeSolPage() {
 
           <h2>Límites conocidos</h2>
           <ul>
-            <li>Si tu pregunta es muy general («licencia»), Sol puede elegir un trámite que no es el tuyo: revisa el nombre en la fuente.</li>
+            <li>Sol puede elegir un trámite que no es el tuyo: revisa siempre el nombre en la fuente.</li>
+            <li>
+              Sin inteligencia artificial, Sol acierta el trámite en alrededor de 85 de cada 100 preguntas de nuestro examen; con ella, en
+              alrededor de 96. Los detalles están en el repositorio del proyecto.
+            </li>
             <li>La IA puede equivocarse al redactar aunque las cifras se comprueben. Ante cualquier duda, confirma con la dependencia.</li>
             <li>Los costos en UMA o VUMAV cambian cada año: el monto en pesos lo confirma la dependencia.</li>
             <li>Para cuidar el servicio hay un número máximo de mensajes por persona y por día.</li>

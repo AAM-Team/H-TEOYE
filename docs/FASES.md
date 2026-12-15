@@ -111,3 +111,11 @@ navegador y en el servidor (`sharp`), nada en disco ni en la base de datos, lím
 de texto. `asistente:ataques` incluye 5 archivos con instrucciones ocultas (0 fugas con Gemini real). Ver
 `docs/ASISTENTE.md`.
 
+## Sol · Fase 2 — Precisión y utilidad ✅
+Examen de 129 preguntas (partición 70/30 congelada antes de calibrar), sinónimos sonorenses y corrección de
+ortografía, aclaraciones con opciones tocables, selección estructurada con Zod, abstención en lugar de «la ficha
+más parecida», tabla de otros niveles de gobierno con sitios verificados, cobros indebidos por reglas (con enlace a
+la encuesta con el pago no oficial marcado), consejos con evaluaciones agregadas (≥ 5), «¿Te sirvió?» y consultas
+sin respuesta como contadores anónimos con vista en el panel, y actualización diaria del catálogo por PR.
+Resultados en `docs/ASISTENTE.md` («Mediciones (Fase 2)»): en la partición de prueba, top-1 85.2 % sin IA (meta
+90 %, no alcanzada) y 96.3 % con IA; abstención 100 %; 0 cifras sin respaldo; 0 fugas.

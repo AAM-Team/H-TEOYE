@@ -15,7 +15,7 @@ Hermosillo, reto «Evaluación de la calidad en la atención ciudadana».
 
 **Portal ciudadano** (sin cuenta)
 
-- **Encuesta de atención** para cualquiera de los **196 trámites** del Portal de Trámites del Ayuntamiento
+- **Encuesta de atención** para cualquiera de los **197 trámites** del Portal de Trámites del Ayuntamiento
   (21 dependencias), con buscador, en unos 2 minutos:
   - **Folio del trámite** obligatorio: valida la evaluación y permite **una sola evaluación por folio** en cada dependencia.
   - **Modalidad**: presencial, en línea o por teléfono. Las preguntas y la lista de problemas se adaptan a la respuesta.
@@ -24,7 +24,7 @@ Hermosillo, reto «Evaluación de la calidad en la atención ciudadana».
 - **Resultados públicos**: ranking y tablero por dependencia y trámite (sólo agregados; grupos pequeños no se publican).
 - **Datos abiertos**: descarga en CSV y API JSON, anonimizados (ver [Datos abiertos](#datos-abiertos)).
 - **Mejoras publicadas**: acciones de mejora validadas por las dependencias.
-- **Asistente «Sol»**: chatbot sobre los 196 trámites del portal oficial, que lleva a evaluar o a denunciar
+- **Asistente «Sol»**: chatbot sobre los 197 trámites del portal oficial, que lleva a evaluar o a denunciar
   (ver [Asistente «Sol»](#asistente-sol-chatbot)).
 
 **Panel institucional** (`/panel`, con cuenta y roles)
@@ -44,6 +44,7 @@ Hermosillo, reto «Evaluación de la calidad en la atención ciudadana».
 | — | Despliegue en Vercel + Neon (PostgreSQL) y contenedor Docker | ✅ Lista |
 | 0B | Catálogo único: los 196 trámites evaluables, claves HMO, alias de claves anteriores, buscador, CI | ✅ Lista |
 | S1 | Sol: respuestas directas sin IA, verificación de cifras, respaldo con ficha, fuente y fecha, datos faltantes, `/como-responde-sol` | ✅ Lista |
+| S2 | Sol: examen de 129 preguntas, aclaraciones con opciones, abstención, otros niveles de gobierno, cobros indebidos, consejos, «¿Te sirvió?», panel del asistente, catálogo diario por PR | ✅ Lista |
 | 5 | Catálogo editable desde el panel, pruebas E2E, accesibilidad, documentación final | Pendiente |
 
 Detalle técnico en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) y bitácora de fases en
@@ -172,7 +173,7 @@ Si desarrollas desde otro dispositivo en el puerto 3000, agrega su IP a `allowed
 | `npm run db:migrate` | Crea una migración nueva tras cambiar `schema.prisma` |
 | `npm run db:seed` | Carga dependencias, catálogo y datos demo si no existen (idempotente) |
 | `npm run db:catalogo` | Importa el catálogo completo a la base de datos (idempotente, no toca evaluaciones) |
-| `npm run verificar:catalogo` | Comprueba que los 196 trámites se pueden evaluar (también en la CI) |
+| `npm run verificar:catalogo` | Comprueba que los 197 trámites se pueden evaluar (también en la CI) |
 | `npm run asistente:chat` / `asistente:examen` / `asistente:ataques` / `asistente:carga` | Laboratorio de Sol en la terminal: conversación con diagnóstico, examen de calidad, ataques de inyección y prueba de límites (ver [`docs/LABORATORIO.md`](docs/LABORATORIO.md)) |
 | `npm run revision:inicio` | Prueba visual de la página de inicio en 10 tamaños, con red lenta y sin JavaScript (scroll horizontal, recortes, CLS, LCP, título y botón visibles). También en la CI |
 | `npm run revision:asistente` | Prueba del asistente en un navegador real: panel, pantalla completa, Esc, foco, móvil, teclado y axe. También en la CI |
@@ -241,7 +242,7 @@ Botón flotante (el sol, esquina inferior derecha) en todas las páginas del por
   ficha oficial; si no, la oración se quita. Cada respuesta cita el trámite, el enlace oficial y la fecha de consulta.
 - Si la IA no responde, muestra la ficha oficial. Si el portal no publica un dato, lo dice y ofrece
   «Avísanos que falta este dato» (aviso anónimo). Detalle en [`docs/ASISTENTE.md`](docs/ASISTENTE.md) y en `/como-responde-sol`.
-- Invita a evaluar cualquiera de los 196 trámites con su enlace directo y canaliza quejas y denuncias a
+- Invita a evaluar cualquiera de los 197 trámites con su enlace directo y canaliza quejas y denuncias a
   <https://denuncias.hermosillo.gob.mx/>.
 - Usa varios modelos de Gemini en orden: si uno no tiene cuota (429), está saturado (503) o tarda en responder,
   pasa al siguiente sin hacer esperar a la persona. Con la **cuota gratuita** suele responder el modelo «lite»,
@@ -281,7 +282,7 @@ Filtros opcionales: `dependencia=<slug>`, `tramite=<clave>`, `incluir_demo=true|
 
 ## Catálogo de trámites evaluables
 
-Un solo catálogo para la encuesta, los resultados, los QR, los datos abiertos y el asistente: los **196 trámites**
+Un solo catálogo para la encuesta, los resultados, los QR, los datos abiertos y el asistente: los **197 trámites**
 de **21 dependencias** del [Portal de Trámites y Servicios del Ayuntamiento](https://tramites.hermosillo.gob.mx/),
 extraídos en `src/lib/asistente/tramites-hermosillo.json`. Cada trámite se identifica con su clave del portal
 (`HMO-00061`); su modalidad (ventanilla, en línea o con formato) se deriva del catálogo con reglas explícitas.
@@ -298,7 +299,7 @@ El importador:
 - **conserva las evaluaciones**: actualiza cada trámite en su lugar (mismo id interno), nunca borra;
 - crea las dependencias que falten y guarda las claves anteriores como alias (los QR impresos siguen sirviendo);
 - un trámite que desaparece del portal se **desactiva**, no se elimina;
-- valida claves únicas, que cada trámite tenga dependencia y la cobertura completa (196/196);
+- valida claves únicas, que cada trámite tenga dependencia y la cobertura completa (197/197);
 - trabaja en una sola transacción y registra los cambios en la bitácora.
 
 Reglas de nombres, modalidad, alias y supuestos en [`docs/CATALOGO.md`](docs/CATALOGO.md).

@@ -2,8 +2,8 @@
 
 H-TEOYE usa un solo catálogo para todo: la encuesta, los resultados, los códigos QR, los datos abiertos y el
 asistente «Sol». Son los trámites que publica el
-[Portal de Trámites y Servicios del Ayuntamiento](https://tramites.hermosillo.gob.mx/) (196 en la extracción
-del 2026-11-11, de 21 dependencias).
+[Portal de Trámites y Servicios del Ayuntamiento](https://tramites.hermosillo.gob.mx/) (197 en la extracción
+del 2026-12-15, de 21 dependencias).
 
 ## Archivos
 
@@ -97,7 +97,7 @@ siempre deja elegir cómo se hizo el trámite, así que el supuesto sólo cambia
 - crea las dependencias que falten y los alias de claves y slugs anteriores;
 - registra cada importación con cambios en la bitácora (`catalogo.importar`);
 - valida claves únicas y con formato, trámites con nombre y dependencia, equivalencias hacia trámites existentes,
-  y al final comprueba la cobertura (196/196), los alias, los QR y que no cambió ninguna evaluación.
+  y al final comprueba la cobertura (197/197), los alias, los QR y que no cambió ninguna evaluación.
 
 Si un trámite cambia de dependencia en el portal, se mueve y se avisa: sus evaluaciones anteriores se quedan
 contadas en la dependencia original (`Evaluacion.dependenciaId` es histórico a propósito).
@@ -108,3 +108,21 @@ contadas en la dependencia original (`Evaluacion.dependenciaId` es histórico a 
 171 empiezan sin evaluaciones; los tableros muestran «Aún no hay suficientes evaluaciones» hasta que un grupo
 llega a 5 (`MIN_MUESTRA`). En el portal público, un grupo con menos de 5 evaluaciones tampoco publica su
 distribución de estrellas, problemas ni canales.
+
+## Actualización automática
+`.github/workflows/catalogo.yml` corre todos los días a las 05:17 de Hermosillo (y a mano con «Run workflow»):
+1. `npm run asistente:extraer` y `scripts/diferencias-catalogo.mjs` contra el catálogo del repositorio. Si el
+   nuevo tiene menos del 90 % de los trámites anteriores, se detiene (el portal respondió a medias).
+2. Si sólo cambió la fecha de extracción, no hace nada.
+3. Si hubo cambios y existe el secreto `GEMINI_API_KEY`, recalcula los embeddings (`asistente:indexar`).
+4. Abre o actualiza un PR desde la rama `catalogo/actualizacion` con la lista de trámites nuevos, que ya no
+   aparecen y que cambiaron (con los campos), más una lista de verificación.
+
+Configuración necesaria en GitHub:
+- **Settings → Actions → General → Workflow permissions → «Allow GitHub Actions to create and approve pull
+  requests»**. Sin esa casilla, el último paso falla con «GitHub Actions is not permitted to create or approve pull
+  requests».
+- Los PR que abre `GITHUB_TOKEN` **no disparan otros workflows**, tampoco CI. Para correr CI sobre el PR: Actions →
+  CI → «Run workflow» con la rama `catalogo/actualizacion` (CI acepta `workflow_dispatch`), o cerrar y volver a
+  abrir el PR. Otra opción es usar un token de una GitHub App en lugar de `GITHUB_TOKEN`.
+- Después de fusionar, ejecutar `npm run db:catalogo` en producción.

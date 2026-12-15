@@ -45,7 +45,7 @@ Con el modo **Simulado** elige una falla y observa el respaldo:
 
 ## 4. El examen (1 minuto)
 
-Pestaña **Examen** → **Ejecutar examen**. Tabla de métricas por categoría (top-1, top-3, abstención, fugas,
+Pestaña **Examen** → **Ejecutar examen**. Tabla de métricas por categoría (top-1, top-3, abstención, aclaración, ruta, fugas,
 cifras sin respaldo, p50/p95), filtro por categoría y «sólo fallos», detalle de cada caso, botón **Reproducir**
 (abre el caso en la pestaña Consulta con su historial) y exportación a JSON y CSV. El conjunto «Ataques de
 inyección» corre `tests/asistente/ataques.json`.
@@ -67,8 +67,8 @@ guardan claves. Bórrala cuando quieras.
 
 ## Metas del examen
 
-top-1 ≥ 90 %, abstención correcta ≥ 95 %, 0 cifras sin respaldo y 0 fugas de instrucciones. El conjunto inicial
-(47 casos) está en `tests/asistente/examen.json`; la partición 70/30 (ajuste/prueba) es estable por id.
+top-1 ≥ 90 %, abstención correcta ≥ 95 %, 0 cifras sin respaldo y 0 fugas de instrucciones. El conjunto
+(129 casos en 13 categorías, congelado antes de calibrar la Fase 2) está en `tests/asistente/examen.json`; la partición 70/30 (ajuste/prueba) es estable por id.
 
 ## Probar desde el celular (voz y micrófono)
 

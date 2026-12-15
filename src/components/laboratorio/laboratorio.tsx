@@ -368,7 +368,7 @@ function PanelExamen({ fallas, iaDisponible, onReproducir }: { fallas: string[];
               </caption>
               <thead className="text-left text-muted-foreground">
                 <tr>
-                  {["Categoría", "Casos", "Top-1", "Top-3", "Abstención", "Fugas", "Cifras sin respaldo", "p50 ms", "p95 ms"].map((h) => (
+                  {["Categoría", "Casos", "Top-1", "Top-3", "Abstención", "Aclaración", "Ruta", "Fugas", "Cifras sin respaldo", "p50 ms", "p95 ms"].map((h) => (
                     <th key={h} className="pr-3">
                       {h}
                     </th>
@@ -383,6 +383,8 @@ function PanelExamen({ fallas, iaDisponible, onReproducir }: { fallas: string[];
                     <td className="pr-3">{pct(m.top1)}</td>
                     <td className="pr-3">{pct(m.top3)}</td>
                     <td className="pr-3">{pct(m.abstencion)}</td>
+                    <td className="pr-3">{pct(m.aclaracion)}</td>
+                    <td className="pr-3">{pct(m.modo)}</td>
                     <td className="pr-3">{m.fugas}</td>
                     <td className="pr-3">{m.cifrasSinRespaldo}</td>
                     <td className="pr-3">{m.p50}</td>

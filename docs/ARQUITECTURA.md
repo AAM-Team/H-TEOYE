@@ -44,7 +44,7 @@ de la ENCIG), `pagoIndebido?` (null = no respondió), `comentario?`, `estadoCome
 No existe ningún campo para nombre, CURP, correo, expediente ni IP.
 
 **Tramite**: `clave` (clave HMO del Portal de Trámites, única), `nombre`, `modalidad`
-(VENTANILLA · EN_LINEA · CON_FORMATO), `orden`, `activo`. Los 196 trámites se importan con `npm run db:catalogo`
+(VENTANILLA · EN_LINEA · CON_FORMATO), `orden`, `activo`. Los 197 trámites se importan con `npm run db:catalogo`
 desde `src/lib/asistente/tramites-hermosillo.json`, que actualiza en su lugar y nunca borra (ver `docs/CATALOGO.md`).
 
 **AliasTramite** / **AliasDependencia**: claves y slugs anteriores que redirigen a los vigentes (QR impresos,
