@@ -104,7 +104,8 @@ Pon los valores en `.env` (o los secretos en `.env.local`). **Nunca subas estos 
 | `GEMINI_MODEL` | No | Fuerza el primer modelo de chat que se intenta |
 | `ASISTENTE_LIMITE_DIARIO` | No | Respuestas del asistente por día en todo el sitio (por defecto 1500) |
 | `ASISTENTE_DESACTIVADO` | No | `"1"` apaga el asistente sin volver a desplegar |
-| `ASISTENTE_PROVEEDOR` | No | Proveedor de IA del asistente (por defecto `gemini`) |
+| `ASISTENTE_PROVEEDOR` | No | Proveedor de IA del asistente: `gemini` (por defecto) o `simulado` (determinista, sin red) |
+| `ASISTENTE_LAB` | No | `"1"` habilita `/laboratorio` sólo fuera de producción (ver `docs/LABORATORIO.md`) |
 | `IP_CABECERA_CONFIABLE` | Fuera de Vercel | De dónde se lee la IP para los límites de uso: `x-real-ip` (por defecto), `x-forwarded-for:1` (un proxy de confianza, p. ej. AWS Amplify), otra cabecera o `ninguna`. Ver `docs/ASISTENTE.md` |
 | `ASISTENTE_ORIGENES_PERMITIDOS` | No | Orígenes extra (separados por comas) que pueden llamar a la API del asistente |
 | `SITIO_URL` | No | Dominio de los códigos QR (por defecto, el de producción en Vercel) |
@@ -170,6 +171,7 @@ Si desarrollas desde otro dispositivo en el puerto 3000, agrega su IP a `allowed
 | `npm run db:seed` | Carga dependencias, catálogo y datos demo si no existen (idempotente) |
 | `npm run db:catalogo` | Importa el catálogo completo a la base de datos (idempotente, no toca evaluaciones) |
 | `npm run verificar:catalogo` | Comprueba que los 196 trámites se pueden evaluar (también en la CI) |
+| `npm run asistente:chat` / `asistente:examen` / `asistente:ataques` / `asistente:carga` | Laboratorio de Sol en la terminal: conversación con diagnóstico, examen de calidad, ataques de inyección y prueba de límites (ver [`docs/LABORATORIO.md`](docs/LABORATORIO.md)) |
 | `npm run revision:visual` | Capturas en móvil y escritorio y revisión de accesibilidad (axe, WCAG AA) con el sitio en marcha |
 | `npm run db:reset` | **Borra** la base local y la vuelve a crear (sólo desarrollo) |
 | `npm run db:studio` | Explorador visual de la base de datos |
