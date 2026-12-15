@@ -51,17 +51,19 @@ export function compararCobro(t: Tramite, leidos: MontoLeido[]): Comparacion {
   return { resultado: "no_coincide", leidos: montos, publicados };
 }
 
-const pesos = (n: number) => `$${n.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const pesos = (n: number) => `$${n.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Texto para la persona. Sin acusar: «no coincide con lo publicado». */
-export function explicarComparacion(c: Comparacion): string {
+export function explicarComparacion(c: Comparacion, origen: "archivo" | "mensaje" = "archivo"): string {
   switch (c.resultado) {
     case "coincide":
       return `El monto ${pesos(c.monto)} **coincide** con un costo que publica el portal para este trámite.`;
     case "no_coincide":
-      return `Los montos que leí (${c.leidos.map(pesos).join(", ")}) **no coinciden con lo publicado** en el portal (${c.publicados.map(pesos).join(", ")}). Puede haber cargos que el portal no detalla; pide a la dependencia que te explique el cobro.`;
+      return origen === "mensaje"
+        ? `El monto que mencionas (${c.leidos.map(pesos).join(", ")}) **no coincide con lo publicado** en el portal (${c.publicados.map(pesos).join(", ")}). Puede haber cargos que el portal no detalla; pide a la dependencia que te explique el cobro y un recibo oficial.`
+        : `Los montos que leí (${c.leidos.map(pesos).join(", ")}) **no coinciden con lo publicado** en el portal (${c.publicados.map(pesos).join(", ")}). Puede haber cargos que el portal no detalla; pide a la dependencia que te explique el cobro.`;
     case "sin_costo_publicado":
-      return `El portal publica este trámite **sin costo**, y el documento trae ${c.leidos.map(pesos).join(", ")}. Esto no coincide con lo publicado; pide a la dependencia que te explique el cobro.`;
+      return `El portal publica este trámite **sin costo**, y ${origen === "mensaje" ? "mencionas" : "el documento trae"} ${c.leidos.map(pesos).join(", ")}. Esto no coincide con lo publicado; pide a la dependencia que te explique el cobro.`;
     case "no_comparable":
       return `El portal publica el costo así: «${c.costo}». Está en unidades de medida (UMA/VUMAV) o depende del caso, así que no puedo compararlo con ${c.leidos.map(pesos).join(", ")} sin hacer cuentas. Confirma el monto en pesos con la dependencia.`;
     case "sin_dato":
@@ -69,4 +71,25 @@ export function explicarComparacion(c: Comparacion): string {
     case "sin_montos":
       return "No encontré montos legibles en el archivo.";
   }
+}
+
+/**
+ * Monto que la persona dice que le pidieron o cobraron («me pidieron $500», «300 pesos extra», «quinientos pesos»).
+ * Reglas fijas; devuelve null si no hay un monto claro.
+ */
+const NUMEROS: Record<string, number> = {
+  cien: 100, ciento: 100, doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600,
+  setecientos: 700, ochocientos: 800, novecientos: 900, mil: 1000, "dos mil": 2000, "tres mil": 3000, "cinco mil": 5000,
+};
+
+export function montoEnTexto(texto: string): number | null {
+  const t = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const conSigno = t.match(/\$\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?/);
+  const conPalabra = t.match(/(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?(?:pesos|varos|baros|mxn)/);
+  const m = conSigno ?? conPalabra;
+  if (m) return Number(`${m[1].replace(/,/g, "")}${m[2] ? `.${m[2]}` : ""}`);
+  const escrito = Object.keys(NUMEROS)
+    .sort((a, b) => b.length - a.length)
+    .find((n) => new RegExp(`\\b${n}\\s+(pesos|varos|baros)`).test(t));
+  return escrito ? NUMEROS[escrito] : null;
 }

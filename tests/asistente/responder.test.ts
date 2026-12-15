@@ -11,7 +11,9 @@ function proveedorFalso(opciones: { fragmentos?: string[]; falla?: "antes" | "du
   const p: LlmProvider = {
     nombre: "falso",
     configurado: () => opciones.configurado ?? true,
-    async generarTexto({ mensajes, sistema }) {
+    async generarTexto({ mensajes, sistema, json }) {
+      // La selección estructurada (JSON) no se registra: este proveedor no la sabe hacer y el asistente sigue sin ella.
+      if (json) throw new Error("sin selección");
       llamadas.push(mensajes.at(-1)!.texto);
       expect(sistema).toContain("Fichas recuperadas");
       if (opciones.falla === "antes") throw new Error("sin cuota (429)");
@@ -94,9 +96,18 @@ describe("respuestas directas (sin IA)", () => {
 });
 
 describe("respuestas con IA", () => {
+  it("una consulta ambigua («licencia») pide aclarar con opciones, sin IA", async () => {
+    const { p, llamadas } = proveedorFalso();
+    const r = await ejecutar(["licencia"], p);
+    expect(llamadas).toEqual([]);
+    expect(r.meta.modo).toBe("aclaracion");
+    const opciones = r.eventos.find((e) => e.t === "opciones") as Extract<Evento, { t: "opciones" }>;
+    expect(opciones.opciones.length).toBeGreaterThanOrEqual(2);
+    expect(opciones.opciones.length).toBeLessThanOrEqual(4);
+  });
   it("envía a la IA las preguntas sin intención clara y verifica sus cifras", async () => {
     const { p, llamadas } = proveedorFalso({ fragmentos: ["Hay varias licencias. ", "Una cuesta $9", "99. ¿Cuál necesitas?"] });
-    const r = await ejecutar(["licencia"], p);
+    const r = await ejecutar(["¿qué trámite me conviene para abrir mi negocio?"], p);
     expect(llamadas).toHaveLength(1);
     expect(r.meta.modo).toBe("ia");
     expect(r.texto).not.toContain("$999");
@@ -132,8 +143,15 @@ describe("respuestas con IA", () => {
   });
 
   it("sin ninguna coincidencia no inventa una ficha", async () => {
-    const r = await ejecutar(["¿quién ganó el mundial de futbol?"], proveedorFalso({ configurado: false }).p);
+    const r = await ejecutar(["¿cuál es la capital de Mongolia?"], proveedorFalso({ configurado: false }).p);
     expect(r.meta.modo).toBe("sin_resultados");
+    expect(r.fuente).toBeUndefined();
+  });
+  it("un pedido que no es de trámites recibe el alcance de Sol, sin ficha ni IA", async () => {
+    const { p, llamadas } = proveedorFalso();
+    const r = await ejecutar(["¿quién ganó el mundial de futbol?"], p);
+    expect(llamadas).toEqual([]);
+    expect(r.meta.modo).toBe("fuera_de_ambito");
     expect(r.fuente).toBeUndefined();
   });
 });

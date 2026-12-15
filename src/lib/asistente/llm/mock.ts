@@ -57,7 +57,7 @@ export function crearProveedorSimulado(
       if (falla === "429" || falla === "caido") throw new Error(`simulado ${falla}`);
       return opciones.extraccion ?? JSON.stringify({ tipo: "ilegible", tramite: null, conceptos: [], total: null });
     },
-    async generarTexto({ sistema, senal }: OpcionesGeneracion): Promise<Generacion> {
+    async generarTexto({ sistema, senal, json }: OpcionesGeneracion): Promise<Generacion> {
       if (falla === "429") throw new Error("simulado 429 (sin cuota)");
       if (falla === "caido") throw new Error("simulado 503 (modelo caído)");
       if (falla === "tiempo") {
@@ -65,6 +65,12 @@ export function crearProveedorSimulado(
           if (senal?.aborted) return rechazar(new Error("simulado: tiempo agotado"));
           senal?.addEventListener("abort", () => rechazar(new Error("simulado: tiempo agotado")), { once: true });
         });
+      }
+      // Selección estructurada: elige el primer candidato de la lista (determinista).
+      if (json) {
+        const primero = (sistema.split("## Trámites candidatos")[1] ?? "").trim().split("\n")[0]?.split(" | ")[0]?.trim();
+        const texto = JSON.stringify({ clave: primero || null, intencion: "general", aclaracion: false, opciones: [], fuera_de_ambito: !primero, cobro: null });
+        return { modelo: "simulado", flujo: new ReadableStream<string>({ start: (c) => (c.enqueue(texto), c.close()) }) };
       }
       let texto = respuestaSimulada(sistema);
       if (falla === "inventa") texto += "\nAdemás, hay un cargo extra de $987.65.";

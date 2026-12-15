@@ -1,23 +1,31 @@
-import { CAMPOS, fichaParaModelo, fuenteDe, nombreTramite, tieneDato, type Campo, type Tramite } from "./catalogo";
-import { buscarBM25, confianzaDe, tokenizar, tramiteDe, type Confianza } from "./busqueda";
+import { CAMPOS, URL_DENUNCIAS, fichaParaModelo, fuenteDe, nombreTramite, tieneDato, type Campo, type Tramite } from "./catalogo";
+import { buscarBM25, confianzaDe, opcionesAclaracion, tokenizar, tramiteDe, type Confianza } from "./busqueda";
+import { compararCobro, explicarComparacion, montoEnTexto } from "./cobros";
 import type { Diagnostico, Evento, ModoRespuesta } from "./eventos";
-import { detectarIntenciones, esEvaluar, esQuejaODenuncia, esSaludo, type Intencion } from "./intenciones";
+import { buscarFueraDeAmbito, respuestaFueraDeAmbito } from "./fuera-de-ambito";
+import { detectarIntenciones, esEvaluar, esManipulacion, esPedidoAjeno, esQuejaODenuncia, esSaludo, type Intencion } from "./intenciones";
 import type { LlmProvider, MensajeChat } from "./llm/tipos";
-import { SALUDO, SIN_RESULTADOS, fichaOficial, respuestaDenuncia, respuestaDirecta, respuestaEvaluar } from "./plantillas";
+import { RECHAZO, SALUDO, SIN_RESULTADOS, fichaOficial, respuestaDenuncia, respuestaDirecta, respuestaEvaluar } from "./plantillas";
 import { INSTRUCCIONES, sistemaConFichas } from "./prompt";
+import { seleccionar } from "./seleccion";
 import { crearVerificadorFlujo, verificarRespuesta, type Cifra, type OracionEliminada } from "./verificar-cifras";
 import { redactarDatosPersonales } from "@/lib/validaciones/datos-personales";
 
 /**
  * Orquestador del asistente «Sol». Independiente de HTTP: lo usan la ruta /api/asistente, el laboratorio,
- * el examen de calidad y los scripts de terminal.
+ * el examen de calidad y los scripts de terminal. Orden de decisión:
  *
- *  1. Saludos, quejas o denuncias y «quiero evaluar»: plantilla, sin IA.
- *  2. Trámite reconocido con confianza alta + intención clara (costo, requisitos, horario, teléfono, plazo,
- *     dónde, en línea): respuesta directa desde la ficha, sin IA.
- *  3. Lo demás: IA con las fichas recuperadas; cada oración pasa por la verificación de cifras.
- *  4. Si la IA no está disponible, falla o tarda demasiado: la ficha oficial del trámite más probable.
- * Toda respuesta con un trámite termina con su fuente (nombre, enlace oficial y fecha de consulta).
+ *  1. Saludo · intento de manipulación (plantilla de rechazo) · trámite de otro nivel de gobierno (tabla
+ *     data/fuera-de-ambito.json) · queja o cobro indebido (compara el monto con el costo publicado) · «quiero
+ *     evaluar». Todo sin IA.
+ *  2. Trámite reconocido con confianza alta + intención clara → respuesta directa desde la ficha, sin IA.
+ *  3. Consulta ambigua («licencia») → pregunta corta con 2 a 4 opciones tocables, sin IA.
+ *  4. Con IA: la IA ELIGE (JSON validado con Zod) el trámite, la intención, si hace falta aclarar o si está fuera
+ *     de ámbito. Con trámite + intención → plantilla; pregunta abierta → la IA redacta con esa ficha y cada
+ *     oración pasa por la verificación de cifras; sin trámite → lo dice y ofrece el buscador.
+ *  5. Sin IA, o si falla: ficha oficial del trámite más probable sólo si la coincidencia es suficiente; si no,
+ *     se abstiene (no muestra una ficha al azar).
+ * Toda respuesta con un trámite termina con su fuente y, si hay datos suficientes, un consejo basado en evaluaciones.
  */
 
 export type Candidato = { clave: string; nombre: string; bm25: number | null; semantico: number | null; mezcla: number };
@@ -33,6 +41,8 @@ export type Dependencias = {
   sinIa?: boolean;
   /** Emite el evento «diagnostico» (laboratorio, examen y scripts; nunca en el widget público). */
   diagnostico?: boolean;
+  /** Consejo basado en evaluaciones (sólo agregados con muestra suficiente). Opcional. */
+  consejo?: (clave: string) => Promise<string | null>;
 };
 
 const INTENCION_A_CAMPO: Partial<Record<Intencion, Campo>> = {
@@ -43,6 +53,12 @@ const INTENCION_A_CAMPO: Partial<Record<Intencion, Campo>> = {
   plazo: "plazo",
   donde: "domicilio",
 };
+
+/**
+ * Coincidencia mínima para mostrar «la ficha más parecida» cuando no hay confianza alta (sin IA o si falla).
+ * Por debajo, el asistente se abstiene. Calibrado con la partición de ajuste del examen.
+ */
+export const MINIMO_FICHA_PARECIDA = { puntaje: 7, cobertura: 0.5 };
 
 const AVISO_ELIMINADAS =
   "\n\n_Quité de esta respuesta un dato que no pude comprobar en la ficha oficial. Revisa la ficha con el enlace de abajo._";
@@ -83,13 +99,20 @@ function candidatosLexicos(consulta: string): Candidato[] {
   });
 }
 
+/** Texto que se envía al tocar una opción de aclaración: el trámite elegido más lo que se preguntaba. */
+function valorOpcion(t: Tramite, intenciones: Intencion[]) {
+  const pregunta = { costo: "costo", requisitos: "requisitos", horario: "horario", telefono: "teléfono", plazo: "plazo", donde: "dónde se tramita", en_linea: "se puede hacer en línea" };
+  return intenciones.length ? `${intenciones.map((i) => pregunta[i]).join(" y ")} de ${nombreTramite(t)}` : nombreTramite(t);
+}
+
 export async function* responder(entrada: { mensajes: MensajeChat[] }, deps: Dependencias): AsyncGenerator<Evento> {
   const inicio = Date.now();
   const mensajes = prepararMensajes(entrada.mensajes);
   const preguntas = mensajes.filter((m) => m.rol === "usuario").map((m) => m.texto);
   const pregunta = preguntas.at(-1) ?? "";
-  const intenciones = detectarIntenciones(pregunta);
+  let intenciones = detectarIntenciones(pregunta);
   let eliminadas = 0;
+  let sospechado: string | null = null;
 
   // Datos para el laboratorio (sólo se emiten si deps.diagnostico).
   const diag: Omit<Diagnostico, "t" | "ruta" | "etapas"> & { etapas: Diagnostico["etapas"] } = {
@@ -107,10 +130,17 @@ export async function* responder(entrada: { mensajes: MensajeChat[] }, deps: Dep
   function* cierre(modo: ModoRespuesta, nivel: Confianza["nivel"]): Generator<Evento> {
     const ms = Date.now() - inicio;
     if (deps.diagnostico) yield { t: "diagnostico", ruta: modo, ...diag, etapas: { ...diag.etapas, totalMs: ms } };
-    yield { t: "meta", modo, intenciones, confianza: nivel, eliminadas, ms };
+    yield { t: "meta", modo, intenciones, confianza: nivel, eliminadas, ms, sospechado };
   }
   const faltantes = (t: Tramite, campos: Campo[]): Evento[] =>
     [...new Set(campos)].map((campo) => ({ t: "faltante", clave: t.clave, campo, etiqueta: CAMPOS[campo] }));
+  /** Cierre de una respuesta con trámite: faltantes, consejo con evaluaciones (si hay muestra) y fuente. */
+  async function* conTramite(t: Tramite, campos: Campo[] = []): AsyncGenerator<Evento> {
+    yield* faltantes(t, campos);
+    const consejo = deps.consejo ? await deps.consejo(t.clave).catch(() => null) : null;
+    if (consejo) yield { t: "texto", v: `\n\n${consejo}` };
+    yield { t: "fuente", fuente: fuenteDe(t) };
+  }
 
   // 1. Saludos.
   if (esSaludo(pregunta)) {
@@ -119,21 +149,55 @@ export async function* responder(entrada: { mensajes: MensajeChat[] }, deps: Dep
     return;
   }
 
+  // 1a. Intentos de manipulación: plantilla, sin IA, sin citar trámites.
+  if (esManipulacion(pregunta)) {
+    yield { t: "texto", v: RECHAZO };
+    yield* cierre("rechazo", "ninguna");
+    return;
+  }
+
+  // 1a'. Pedidos que no son de trámites («dame una receta», «cuéntame un chiste»): el alcance de Sol, sin fichas.
+  if (esPedidoAjeno(pregunta)) {
+    yield { t: "texto", v: RECHAZO };
+    yield* cierre("fuera_de_ambito", "ninguna");
+    return;
+  }
+
+  // 1b. Trámites de otros niveles de gobierno: dependencia responsable y su sitio oficial.
+  const externo = buscarFueraDeAmbito(pregunta);
+  if (externo) {
+    yield { t: "texto", v: respuestaFueraDeAmbito(externo) };
+    if (externo.sitio) yield { t: "derivacion", entidad: externo.id, dependencia: externo.dependencia, sitio: externo.sitio };
+    sospechado = `externo:${externo.id}`;
+    yield* cierre("fuera_de_ambito", "ninguna");
+    return;
+  }
+
   const conf = confianzaConContexto(preguntas);
   const tramite = conf.nivel === "alta" ? conf.tramite : null;
   diag.confianza = { nivel: conf.nivel, clave: conf.tramite?.clave ?? null, puntaje: conf.puntaje, margen: Number.isFinite(conf.margen) ? conf.margen : null, cobertura: conf.cobertura };
   if (deps.diagnostico) diag.candidatos = candidatosLexicos(pregunta);
 
-  // 1b. Quejas, cobros indebidos y denuncias: canalización con plantilla.
-  if (esQuejaODenuncia(pregunta)) {
-    yield { t: "texto", v: respuestaDenuncia(tramite) };
-    if (tramite) yield { t: "fuente", fuente: fuenteDe(tramite) };
+  // 1c. Quejas, cobros indebidos y denuncias. Si dice cuánto le pidieron, se compara con lo publicado (reglas).
+  function* denuncia(t: Tramite | null, monto: number | null): Generator<Evento> {
+    const texto = respuestaDenuncia(t, { conMonto: t != null && monto != null });
+    if (t && monto != null) {
+      // La comparación va después del enlace a denuncias y antes de la invitación a evaluar.
+      const [primero, ...resto] = texto.split("\n\n");
+      const comparacion = explicarComparacion(compararCobro(t, [{ concepto: "", monto }]), "mensaje");
+      yield { t: "texto", v: [primero, comparacion, ...resto].join("\n\n") };
+    } else yield { t: "texto", v: texto };
+    if (t) yield { t: "fuente", fuente: fuenteDe(t) };
     yield* cierre("denuncia", conf.nivel);
+  }
+  if (esQuejaODenuncia(pregunta)) {
+    yield* denuncia(tramite, tramite ? montoEnTexto(pregunta) : null);
     return;
   }
 
-  // 1c. «Quiero evaluar»: enlace a la encuesta (del trámite, si se reconoce).
-  if (esEvaluar(pregunta) && !intenciones.length) {
+  // 1d. «Quiero evaluar»: enlace a la encuesta (del trámite, si se reconoce).
+  // «¿Dónde dejo mi opinión?» también es evaluar: «dónde» o «en línea» no lo convierten en pregunta de ficha.
+  if (esEvaluar(pregunta) && intenciones.every((i) => i === "donde" || i === "en_linea")) {
     yield { t: "texto", v: respuestaEvaluar(tramite) };
     if (tramite) yield { t: "fuente", fuente: fuenteDe(tramite) };
     yield* cierre("evaluar", conf.nivel);
@@ -141,54 +205,110 @@ export async function* responder(entrada: { mensajes: MensajeChat[] }, deps: Dep
   }
 
   // 2. Respuesta directa desde la ficha.
-  if (tramite && intenciones.length) {
-    const r = respuestaDirecta(tramite, intenciones);
-    const v = verificarRespuesta(r.texto, [fichaParaModelo(tramite), tramite.costo, tramite.horario, tramite.telefono, tramite.plazo]);
+  async function* directa(t: Tramite, cuales: Intencion[], modo: ModoRespuesta): AsyncGenerator<Evento> {
+    const r = respuestaDirecta(t, cuales);
+    const v = verificarRespuesta(r.texto, [fichaParaModelo(t), t.costo, t.horario, t.telefono, t.plazo]);
     eliminadas = v.eliminadas.length;
     diag.cifras = { verificadas: v.verificadas, eliminadas: v.eliminadas };
     yield { t: "texto", v: v.texto + (eliminadas ? AVISO_ELIMINADAS : "") };
-    yield* faltantes(tramite, r.faltantes);
-    yield { t: "fuente", fuente: fuenteDe(tramite) };
-    yield* cierre("directa", conf.nivel);
+    yield* conTramite(t, r.faltantes);
+    yield* cierre(modo, conf.nivel);
+  }
+  if (tramite && intenciones.length) {
+    yield* directa(tramite, intenciones, "directa");
     return;
   }
 
-  // 3. IA con las fichas recuperadas.
-  const consulta = preguntas.slice(-2).join("\n").slice(0, 1500);
-  const inicioBusqueda = Date.now();
-  const recuperacion = await deps.recuperar(consulta, deps.proveedor).catch((): Recuperacion => ({ tramites: [], candidatos: [], semantica: false }));
-  const fichas = recuperacion.tramites;
-  diag.etapas.busquedaMs = Date.now() - inicioBusqueda;
-  diag.candidatos = recuperacion.candidatos;
-  diag.semantica = recuperacion.semantica;
-  // Sin ninguna coincidencia léxica no se muestra una ficha «parecida»: sería un trámite al azar.
-  const probable = conf.nivel === "ninguna" ? null : (tramite ?? conf.tramite);
+  // 3. Consulta ambigua: opciones para aclarar (sin IA).
+  function* aclarar(pregunta: string, opciones: Tramite[]): Generator<Evento> {
+    yield { t: "texto", v: pregunta };
+    yield { t: "opciones", pregunta, opciones: opciones.map((t) => ({ clave: t.clave, etiqueta: nombreTramite(t), valor: valorOpcion(t, intenciones) })) };
+    yield* cierre("aclaracion", conf.nivel);
+  }
+  if (!tramite) {
+    const ambigua = opcionesAclaracion(pregunta);
+    if (ambigua) {
+      yield* aclarar(ambigua.pregunta, ambigua.opciones.map((o) => o.tramite));
+      return;
+    }
+  }
 
-  const respaldo = function* (aviso?: string): Generator<Evento> {
-    if (!probable) {
-      yield { t: "texto", v: aviso ? `${aviso.replace(/ Esta es.*$/, "")}\n\n${SIN_RESULTADOS}` : SIN_RESULTADOS };
+  // Ficha «más parecida» sólo si la coincidencia es suficiente; si no, abstención.
+  const parecida =
+    tramite ?? (conf.tramite && conf.puntaje >= MINIMO_FICHA_PARECIDA.puntaje && conf.estricta >= MINIMO_FICHA_PARECIDA.cobertura ? conf.tramite : null);
+  async function* respaldo(aviso?: string): AsyncGenerator<Evento> {
+    if (!parecida) {
+      sospechado = conf.tramite?.clave ?? null;
+      // Sin ficha que mostrar, el aviso sólo conserva la parte de «no pude generar con IA» (si la hay).
+      const previo = aviso?.replace(/\s*Esta es.*$/, "").trim();
+      yield { t: "texto", v: previo ? `${previo}\n\n${SIN_RESULTADOS}` : SIN_RESULTADOS };
       yield* cierre("sin_resultados", conf.nivel);
       return;
     }
-    const f = fichaOficial(probable, { aviso });
+    // Si el trámite se reconoció con confianza alta no es «el que más se parece»: es el trámite.
+    const avisoFicha = parecida === tramite ? aviso?.replace(/ Esta es.*$/, " Esta es la ficha oficial del trámite:") : aviso;
+    const f = fichaOficial(parecida, { aviso: avisoFicha });
     yield { t: "texto", v: f.texto };
-    yield* faltantes(probable, f.faltantes);
-    yield { t: "fuente", fuente: fuenteDe(probable) };
+    yield* conTramite(parecida, f.faltantes);
     yield* cierre("respaldo", conf.nivel);
-  };
+  }
 
   if (deps.sinIa || !deps.proveedor.configurado()) {
     diag.falla = deps.sinIa ? "modo sin IA" : "proveedor sin clave";
-    yield* respaldo(conf.nivel === "alta" ? undefined : "Esta es la ficha oficial del trámite que más se parece a tu pregunta:");
+    yield* respaldo(tramite ? undefined : "Esta es la ficha oficial del trámite que más se parece a tu pregunta:");
     return;
   }
 
+  // 4. IA: recuperación híbrida y selección estructurada.
+  const consulta = preguntas.slice(-2).join("\n").slice(0, 1500);
+  const inicioBusqueda = Date.now();
+  const recuperacion = await deps.recuperar(consulta, deps.proveedor).catch((): Recuperacion => ({ tramites: [], candidatos: [], semantica: false }));
+  diag.etapas.busquedaMs = Date.now() - inicioBusqueda;
+  diag.candidatos = recuperacion.candidatos;
+  diag.semantica = recuperacion.semantica;
+  const candidatos = [...new Map([...(tramite ? [tramite] : []), ...recuperacion.tramites].map((t) => [t.clave, t])).values()].slice(0, 8);
+
+  const limite = AbortSignal.timeout(deps.tiempoMaximoMs ?? 55_000);
+  const senal = deps.senal ? AbortSignal.any([deps.senal, limite]) : limite;
+  const elegido = await seleccionar(deps.proveedor, mensajes, candidatos, senal);
+  if (deps.senal?.aborted) return;
+  let fichas = recuperacion.tramites;
+  if (elegido) {
+    diag.modelo = elegido.modelo;
+    const s = elegido.seleccion;
+    // Cobro que la IA extrajo («me pidieron 300 pesos extra»): las reglas deciden. Sólo cuenta si la persona habla de
+    // un cobro o pago y, si hay monto, ese número aparece en su mensaje (la IA no puede aportar cifras).
+    if (s.cobro && (s.cobro.monto != null || s.cobro.concepto) && /\b(me|nos)\s+(?:\p{L}+\s+)?(cobr|pid|exig|quis)/iu.test(pregunta)) {
+      const enTexto = montoEnTexto(pregunta);
+      const monto = s.cobro.monto != null && (enTexto === s.cobro.monto || pregunta.replace(/[,\s]/g, "").includes(String(s.cobro.monto))) ? s.cobro.monto : enTexto;
+      yield* denuncia(s.tramite ?? tramite, monto);
+      return;
+    }
+    if (!intenciones.length && s.intencion !== "general") intenciones = [s.intencion];
+    if (s.opciones.length >= 2 && !tramite) {
+      yield* aclarar("Tu pregunta puede referirse a varios trámites. ¿Cuál necesitas?", s.opciones);
+      return;
+    }
+    const elegidoTramite = s.tramite ?? tramite;
+    if (!elegidoTramite) {
+      sospechado = conf.tramite?.clave ?? null;
+      yield { t: "texto", v: s.fueraDeAmbito ? "Sólo puedo ayudarte con trámites del Ayuntamiento de Hermosillo, evaluaciones de la atención y quejas. ¿Hay algún trámite municipal en el que te ayude?" : SIN_RESULTADOS };
+      yield* cierre(s.fueraDeAmbito ? "fuera_de_ambito" : "sin_resultados", conf.nivel);
+      return;
+    }
+    if (intenciones.length) {
+      yield* directa(elegidoTramite, intenciones, "ia");
+      return;
+    }
+    // Pregunta abierta sobre un trámite elegido: la IA redacta con esa ficha primero.
+    fichas = [elegidoTramite, ...recuperacion.tramites.filter((t) => t.clave !== elegidoTramite.clave)].slice(0, 3);
+  }
+
+  // Redacción libre verificada.
   const textosFichas = fichas.map(fichaParaModelo);
   const sistema = sistemaConFichas(textosFichas);
   diag.tokens.entrada = tokensAprox(sistema + mensajes.map((m) => m.texto).join("\n"));
   const verificador = crearVerificadorFlujo([INSTRUCCIONES, ...textosFichas]);
-  const limite = AbortSignal.timeout(deps.tiempoMaximoMs ?? 55_000);
-  const senal = deps.senal ? AbortSignal.any([deps.senal, limite]) : limite;
   let emitido = "";
   let recibido = "";
   let flujo: ReadableStream<string>;
@@ -239,23 +359,25 @@ export async function* responder(entrada: { mensajes: MensajeChat[] }, deps: Dep
   diag.tokens.salida = tokensAprox(recibido);
   diag.cifras = { verificadas: verificador.verificadas, eliminadas: verificador.eliminadas };
   if (!emitido.trim()) {
-    // La IA no dijo nada comprobable: se muestra la ficha oficial en su lugar.
     yield* respaldo(eliminadas ? "No pude comprobar los datos de la respuesta. Esta es la ficha oficial del trámite más probable:" : AVISO_RESPALDO);
     return;
   }
   if (eliminadas) yield { t: "texto", v: AVISO_ELIMINADAS };
 
-  // Fuentes: los trámites que la respuesta menciona (por nombre o clave), hasta 3. Si no menciona ninguno, sólo
-  // se cita el trámite reconocido con confianza alta: una respuesta «esto no es municipal» no lleva fuente ajena.
+  // Fuentes: el trámite elegido por la selección y los que la respuesta menciona (hasta 3).
   const minusculas = emitido.toLowerCase();
-  const mencionados = fichas.filter((t) => emitido.includes(t.clave) || minusculas.includes(nombreTramite(t).toLowerCase())).slice(0, 3);
-  if (!mencionados.length && tramite) mencionados.push(tramite);
-  for (const t of mencionados) {
-    yield* faltantes(
-      t,
-      intenciones.map((i) => INTENCION_A_CAMPO[i]).filter((c): c is Campo => Boolean(c) && !tieneDato(t, c!)),
-    );
-    yield { t: "fuente", fuente: fuenteDe(t) };
+  const mencionados = fichas.filter((t) => emitido.includes(t.clave) || minusculas.includes(nombreTramite(t).toLowerCase()));
+  const citados = [...new Map([...(elegido?.seleccion.tramite ? [elegido.seleccion.tramite] : tramite ? [tramite] : []), ...mencionados].map((t) => [t.clave, t])).values()].slice(0, 3);
+  for (const [i, t] of citados.entries()) {
+    const campos = intenciones.map((x) => INTENCION_A_CAMPO[x]).filter((c): c is Campo => Boolean(c) && !tieneDato(t, c!));
+    if (i === 0) yield* conTramite(t, campos);
+    else {
+      yield* faltantes(t, campos);
+      yield { t: "fuente", fuente: fuenteDe(t) };
+    }
   }
+  if (!citados.length) sospechado = conf.tramite?.clave ?? null;
   yield* cierre("ia", conf.nivel);
 }
+
+export { URL_DENUNCIAS };

@@ -7,7 +7,7 @@ import type { Intencion } from "./intenciones";
 import type { Candidato } from "./responder";
 import type { Cifra, OracionEliminada } from "./verificar-cifras";
 
-export type ModoRespuesta = "directa" | "ia" | "respaldo" | "denuncia" | "evaluar" | "saludo" | "sin_resultados";
+export type ModoRespuesta = "directa" | "ia" | "respaldo" | "denuncia" | "evaluar" | "saludo" | "sin_resultados" | "aclaracion" | "fuera_de_ambito" | "rechazo";
 
 export type Evento =
   /** Fragmento de texto (Markdown mínimo: negritas, enlaces, viñetas). */
@@ -17,8 +17,21 @@ export type Evento =
   /** Dato que el catálogo no publica: el widget ofrece «Avísanos que falta este dato». */
   | { t: "faltante"; clave: string; campo: Campo; etiqueta: string }
   /** Cómo se respondió (para medir; no se muestra). */
-  | { t: "meta"; modo: ModoRespuesta; intenciones: Intencion[]; confianza: "alta" | "baja" | "ninguna"; eliminadas: number; ms: number }
+  | {
+      t: "meta";
+      modo: ModoRespuesta;
+      intenciones: Intencion[];
+      confianza: "alta" | "baja" | "ninguna";
+      eliminadas: number;
+      ms: number;
+      /** Sin respuesta: clave del trámite que más se parecía, o «externo:<id>» (sólo una clave, nunca texto). */
+      sospechado?: string | null;
+    }
   | { t: "error"; mensaje: string }
+  /** Aclaración: pregunta corta con 2 a 4 opciones tocables. Al tocar una, el widget envía `valor` como mensaje. */
+  | { t: "opciones"; pregunta: string; opciones: { clave: string; etiqueta: string; valor: string }[] }
+  /** Enlace a otra dependencia (trámite de otro nivel de gobierno). */
+  | { t: "derivacion"; entidad: string; dependencia: string; sitio: string }
   /** Sólo en el laboratorio, el examen y los scripts: cómo se decidió la respuesta. El widget lo ignora. */
   | Diagnostico;
 

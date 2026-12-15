@@ -96,7 +96,8 @@ describe("proveedor simulado y simulador de fallas", () => {
   });
 
   it("contexto vacío → la IA dice que no encontró y no cita fuentes", async () => {
-    const r = await correr("¿qué es el programa hogar solar?", "ninguna", true);
+    // Pregunta sin trámite reconocido: con la recuperación vacía, la IA no recibe ninguna ficha.
+    const r = await correr("¿qué apoyos me dan para emprender?", "ninguna", true);
     expect(r.texto).toContain("No encontré");
     expect(r.d.candidatos).toEqual([]);
   });
