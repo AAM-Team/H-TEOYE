@@ -15,6 +15,8 @@ export const viewport: Viewport = {
   // Coincide con el encabezado blanco, que es lo que está bajo la barra de estado.
   themeColor: "#f6f4ef",
   colorScheme: "light",
+  // Permite usar env(safe-area-inset-*) en iPhone con muesca (el botón del asistente y el pie lo respetan).
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -43,21 +43,22 @@ export default async function InicioPage() {
         aria-labelledby="titulo-inicio"
       >
         <div className="rejilla pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_30%_10%,black,transparent_70%)]" aria-hidden="true" />
-        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 pb-4 pt-14 sm:px-6 md:pt-20 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-8 lg:pt-24">
+        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-10 px-4 pb-4 pt-8 sm:px-6 sm:pt-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-8 lg:pt-14">
           <div>
             <p className="entrada rotulo text-orange">Hermosillo · Evaluación ciudadana de trámites</p>
+            {/* Sin animación de entrada: es el elemento más grande (LCP) y debe pintarse en cuanto llega el HTML. */}
             <h1
               id="titulo-inicio"
-              style={retraso(70)}
-              className="entrada mt-4 text-5xl font-semibold sm:text-6xl lg:text-7xl"
+              className="mt-3 text-[clamp(2.25rem,6.2vw+0.6rem,4.25rem)] font-semibold leading-[1.02] [overflow-wrap:anywhere] [text-wrap:balance]"
             >
               Califica tu trámite municipal en <span className="text-orange">2 minutos</span>.
             </h1>
-            <p style={retraso(140)} className="entrada mt-6 max-w-xl text-lg leading-relaxed text-white/70">
+            <p style={retraso(140)} className="entrada mt-4 max-w-xl text-[clamp(1rem,0.9rem+0.4vw,1.125rem)] leading-relaxed text-white/75">
               El folio de tu trámite, cinco preguntas y cinco estrellas. Cada respuesta alimenta un tablero
               público que compara a las dependencias municipales.
             </p>
-            <div style={retraso(210)} className="entrada mt-8 flex flex-col gap-3 sm:flex-row">
+            {/* En móvil el botón deja libre la esquina del asistente (pr-24) para que el sol no lo tape. */}
+            <div style={retraso(210)} className="entrada mt-6 flex flex-wrap gap-3 max-sm:pr-24">
               <Button asChild size="lg" className="rounded-full">
                 <Link href="/dependencias">
                   Evaluar un trámite <ArrowRight aria-hidden="true" />
@@ -75,7 +76,7 @@ export default async function InicioPage() {
               </Button>
             </div>
 
-            <dl style={retraso(280)} className="material-vidrio entrada mt-12 grid max-w-xl grid-cols-3 gap-4 rounded-2xl p-5 sm:gap-6">
+            <dl style={retraso(280)} className="material-vidrio entrada mt-8 grid max-w-xl grid-cols-3 gap-3 rounded-2xl p-4 sm:gap-6 sm:p-5">
               <Indicador tono="oscuro" etiqueta="evaluaciones" valor={formatearEntero(resumen.total)} />
               <Indicador
                 tono="oscuro"
@@ -91,9 +92,14 @@ export default async function InicioPage() {
             </dl>
           </div>
 
-          <div style={retraso(160)} className="entrada mx-auto w-full max-w-md lg:max-w-none">
+          {/* lg:pr-16: la tarjeta deja libre la esquina del botón flotante del asistente en pantallas medianas. */}
+          <div style={retraso(160)} className="entrada mx-auto w-full max-w-md lg:max-w-none lg:pr-16 2xl:pr-0">
+            {/* Sólo las dependencias con resultados publicados: con las 21 la tarjeta empujaba el resto de la página. */}
             <EncuestaDemo
-              dependencias={dependencias.map((d) => ({ slug: d.slug, nombreCorto: d.nombreCorto, promedios: d.promedios }))}
+              dependencias={dependencias
+                .filter((d) => d.total >= MIN_MUESTRA)
+                .slice(0, 6)
+                .map((d) => ({ slug: d.slug, nombreCorto: d.nombreCorto, promedios: d.promedios }))}
             />
           </div>
         </div>

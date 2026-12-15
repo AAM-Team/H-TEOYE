@@ -315,7 +315,7 @@ export function AsistenteFlotante() {
         aria-expanded={abierto}
         aria-label={abierto ? "Cerrar asistente" : "Abrir asistente: pregunta por trámites, evaluaciones o denuncias"}
         className={cn(
-          "asistente-boton group fixed bottom-4 right-4 z-50 size-20 rounded-full sm:bottom-6 sm:right-6",
+          "asistente-boton group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 size-16 rounded-full sm:bottom-6 sm:right-6 sm:size-20",
           "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/50",
           abierto && "max-sm:hidden",
         )}

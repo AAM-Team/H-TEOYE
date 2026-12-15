@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Logotipo } from "@/components/marca/logotipo";
 
 export function Pie() {
+  // pb: espacio para el botón flotante del asistente (no tapa el último texto) y la safe-area del iPhone.
   return (
-    <footer className="mt-auto bg-navy-deep text-white">
+    <footer className="mt-auto bg-navy-deep pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-white sm:pb-24">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
         <div className="max-w-md">
           <div className="flex items-center gap-4">
