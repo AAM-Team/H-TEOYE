@@ -269,3 +269,16 @@ model AliasDependencia {
 
   @@index([dependenciaId])
 }
+
+/// Avisos anónimos de «falta este dato» desde el asistente: un contador por trámite, campo y día.
+/// No guarda texto libre, IP ni ningún otro dato de quien avisa.
+model FaltanteCatalogo {
+  claveTramite String
+  /// costo · requisitos · plazo · horario · telefono · domicilio · correo · vigencia
+  campo        String
+  dia          DateTime @db.Date
+  conteo       Int      @default(1)
+
+  @@id([claveTramite, campo, dia])
+  @@index([dia])
+}
