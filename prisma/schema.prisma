@@ -155,6 +155,7 @@ model Evaluacion {
   @@index([dependenciaId, createdAt])
   @@index([tramiteId, createdAt])
   @@index([estadoComentario])
+  @@index([comentarioRevisadoPorId])
 
   @@unique([dependenciaId, folio])
 }
@@ -186,6 +187,9 @@ model AccionMejora {
 
   @@index([dependenciaId, estado])
   @@index([publicada])
+  @@index([creadoPorId])
+  @@index([validadaPorId])
+  @@index([tramiteId])
 }
 
 model Usuario {
@@ -207,6 +211,8 @@ model Usuario {
   accionesCreadas      AccionMejora[] @relation("AccionCreador")
   accionesValidadas    AccionMejora[] @relation("AccionValidador")
   comentariosRevisados Evaluacion[]   @relation("ComentarioRevisor")
+
+  @@index([dependenciaId])
 }
 
 model Sesion {
@@ -235,6 +241,7 @@ model Bitacora {
 
   @@index([entidad, entidadId])
   @@index([createdAt])
+  @@index([usuarioId])
 }
 
 /// Contadores de límite de uso compartidos entre instancias (serverless). La clave es un hash:
