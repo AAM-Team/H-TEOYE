@@ -99,9 +99,15 @@ export function evaluacionesDemoDe(t: TramiteDemo): EvaluacionDemo[] {
   const azar = prng(20261111 + Number(numero));
   const n = cuantas(azar);
   const base = 3.4 + sesgoDe(t.dependenciaSlug) + (azar() - 0.5) * 0.6;
-  const estrella = (ajuste = 0) => Math.min(5, Math.max(1, Math.round(base + ajuste + (azar() - 0.5) * 2.4)));
+  // Tendencia: cada dependencia mejora poco a poco en los últimos seis meses (entre 0.2 y 0.9 estrellas en total,
+  // según la dependencia), para que la gráfica de evolución muestre algo y no una línea plana.
+  const pendiente = 0.2 + (((hashTexto(t.dependenciaSlug) >>> 3) % 100) / 100) * 0.7;
+  let tendencia = 0;
+  const estrella = (ajuste = 0) => Math.min(5, Math.max(1, Math.round(base + tendencia + ajuste + (azar() - 0.5) * 2.4)));
   const filas: EvaluacionDemo[] = [];
   for (let k = 1; k <= n; k++) {
+    const hace = { dias: Math.floor(azar() * 180), segundos: Math.floor(azar() * 36_000) };
+    tendencia = pendiente * (0.5 - hace.dias / 180);
     const conComentario = azar() < 0.28;
     const canal = elegirCanal(azar, t.modalidad);
     filas.push({
@@ -117,7 +123,7 @@ export function evaluacionesDemoDe(t: TramiteDemo): EvaluacionDemo[] {
       pagoIndebido: azar() < 0.3 ? null : azar() < (t.dependenciaSlug === "seguridad-publica-transito" ? 0.08 : 0.02),
       comentario: conComentario ? COMENTARIOS_DEMO[Math.floor(azar() * COMENTARIOS_DEMO.length)] : null,
       estadoComentario: conComentario ? ESTADOS[Math.floor(azar() * ESTADOS.length)] : "SIN_COMENTARIO",
-      hace: { dias: Math.floor(azar() * 180), segundos: Math.floor(azar() * 36_000) },
+      hace,
     });
   }
   return filas;

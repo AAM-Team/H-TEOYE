@@ -15,6 +15,7 @@ import bcrypt from "bcryptjs";
 import { PrismaClient, Canal, EstadoAccion, EstadoComentario, Problema, Rol } from "@prisma/client";
 import { adaptadorPrisma } from "../src/lib/db/adaptador";
 import { importarCatalogo, leerCatalogo } from "./catalogo/importar";
+import { accionesDemo, USUARIO_MARCADOR } from "./demo/acciones";
 import { evaluacionesDemoDe, fechaDe } from "./demo/generador";
 import { USUARIOS_DEMO } from "./demo/usuarios";
 
@@ -109,6 +110,7 @@ async function main() {
 
   // Datos demostrativos: sólo para los trámites que todavía no tienen (nunca se borran evaluaciones).
   let creados = 0;
+  let accionesCreadas = 0;
   if (sembrarDemo) {
     const conDemo = new Set((await prisma.evaluacion.findMany({ where: { esDemo: true }, select: { tramiteId: true }, distinct: ["tramiteId"] })).map((e) => e.tramiteId));
     const tramites = await prisma.tramite.findMany({ where: { activo: true, clave: { not: null } }, include: { dependencia: true } });
@@ -136,6 +138,40 @@ async function main() {
       }
     }
     creados = (await prisma.evaluacion.createMany({ data: filas, skipDuplicates: true })).count;
+
+    // Acciones de mejora de ejemplo para todas las dependencias (autor: cuenta de marcador sin acceso).
+    const marcador = await prisma.usuario.upsert({
+      where: { email: USUARIO_MARCADOR.email },
+      update: {},
+      create: { id: USUARIO_MARCADOR.id, email: USUARIO_MARCADOR.email, nombre: USUARIO_MARCADOR.nombre, passwordHash: USUARIO_MARCADOR.passwordHash, rol: Rol.ADMINISTRADOR, activo: false },
+      select: { id: true },
+    });
+    const dependencias = await prisma.dependencia.findMany({ select: { id: true, slug: true } });
+    const idDe = new Map(dependencias.map((d) => [d.slug, d.id]));
+    const idTramite = new Map(tramites.map((t) => [t.clave, t.id]));
+    const acciones = accionesDemo(dependencias, plan.tramites.map((t) => ({ clave: t.clave, dependenciaSlug: t.dependenciaSlug, orden: t.orden })));
+    accionesCreadas = (
+      await prisma.accionMejora.createMany({
+        data: acciones.map((a) => ({
+          id: a.id,
+          dependenciaId: idDe.get(a.dependenciaSlug)!,
+          tramiteId: a.clave ? (idTramite.get(a.clave) ?? null) : null,
+          titulo: a.titulo,
+          descripcion: a.descripcion,
+          estado: a.estado as EstadoAccion,
+          fechaCompromiso: a.fechaCompromiso,
+          creadoPorId: marcador.id,
+          validada: a.validada,
+          validadaPorId: a.validada ? marcador.id : null,
+          validadaEn: a.validadaEn,
+          publicada: a.publicada,
+          publicadaEn: a.publicadaEn,
+          esDemo: true,
+          createdAt: a.createdAt,
+        })),
+        skipDuplicates: true,
+      })
+    ).count;
   }
 
   await sembrarPanel();
@@ -144,7 +180,7 @@ async function main() {
   console.log(
     `✔ Dependencias: ${plan.dependencias.length} · Catálogo: ${t.creado} creados, ${t.asignado} asignados, ` +
       `${t.actualizado} actualizados, ${t["sin cambios"]} sin cambios · ` +
-      `Evaluaciones demo: ${creados ? `+${creados}` : "sin cambios"}`,
+      `Evaluaciones demo: ${creados ? `+${creados}` : "sin cambios"} · Acciones demo: ${accionesCreadas ? `+${accionesCreadas}` : "sin cambios"}`,
   );
 }
 

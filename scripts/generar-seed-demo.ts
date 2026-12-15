@@ -11,7 +11,10 @@ import { leerCatalogo } from "../prisma/catalogo/importar";
 import { construirSeedSql } from "../prisma/demo/seed-sql";
 
 const { plan } = leerCatalogo();
-const sql = construirSeedSql(plan.tramites.map((t) => ({ clave: t.clave, dependenciaSlug: t.dependenciaSlug, modalidad: t.modalidad })));
+const sql = construirSeedSql({
+  tramites: plan.tramites.map((t) => ({ clave: t.clave, dependenciaSlug: t.dependenciaSlug, modalidad: t.modalidad, orden: t.orden })),
+  dependencias: plan.dependencias.map((d) => ({ slug: d.slug })),
+});
 if (process.argv.includes("--revisar")) {
   const actual = (() => {
     try {
