@@ -15,7 +15,8 @@ Hermosillo, reto «Evaluación de la calidad en la atención ciudadana».
 
 **Portal ciudadano** (sin cuenta)
 
-- **Encuesta de atención** por trámite, en unos 2 minutos:
+- **Encuesta de atención** para cualquiera de los **196 trámites** del Portal de Trámites del Ayuntamiento
+  (21 dependencias), con buscador, en unos 2 minutos:
   - **Folio del trámite** obligatorio: valida la evaluación y permite **una sola evaluación por folio** en cada dependencia.
   - **Modalidad**: presencial, en línea o por teléfono. Las preguntas y la lista de problemas se adaptan a la respuesta.
   - **5 calificaciones obligatorias** (1 a 5 estrellas): trato, claridad, facilidad, **rapidez** y satisfacción general.
@@ -41,6 +42,7 @@ Hermosillo, reto «Evaluación de la calidad en la atención ciudadana».
 | 4 | Acciones de mejora, validación/publicación, moderación, bitácora | ✅ Lista |
 | — | Folio obligatorio, encuesta por modalidad, rapidez, «Otro», códigos QR, asistente «Sol» | ✅ Lista |
 | — | Despliegue en Vercel + Neon (PostgreSQL) y contenedor Docker | ✅ Lista |
+| 0B | Catálogo único: los 196 trámites evaluables, claves HMO, alias de claves anteriores, buscador, CI | ✅ Lista |
 | 5 | Catálogo editable desde el panel, pruebas E2E, accesibilidad, documentación final | Pendiente |
 
 Detalle técnico en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) y bitácora de fases en
@@ -162,7 +164,8 @@ Si desarrollas desde otro dispositivo en el puerto 3000, agrega su IP a `allowed
 | `npm run db:deploy` | Aplica las migraciones |
 | `npm run db:migrate` | Crea una migración nueva tras cambiar `schema.prisma` |
 | `npm run db:seed` | Carga dependencias, catálogo y datos demo si no existen (idempotente) |
-| `npm run db:catalogo` | Importa `prisma/catalogo/tramites.json` (idempotente, no toca evaluaciones) |
+| `npm run db:catalogo` | Importa el catálogo completo a la base de datos (idempotente, no toca evaluaciones) |
+| `npm run verificar:catalogo` | Comprueba que los 196 trámites se pueden evaluar (también en la CI) |
 | `npm run db:reset` | **Borra** la base local y la vuelve a crear (sólo desarrollo) |
 | `npm run db:studio` | Explorador visual de la base de datos |
 | `npm run db:local` / `db:local:stop` | Inicia o detiene el PostgreSQL integrado |
@@ -199,8 +202,11 @@ Para usar el asistente, agrega `GEMINI_API_KEY` y `LIMITE_SAL` al servicio `app`
 
 ## La encuesta
 
-Ruta ciudadana: **Evaluar un trámite → dependencia → trámite → encuesta** (`/evaluar/<id>`). También se puede
-entrar con la clave estable del catálogo: `/evaluar/clave/<clave>` (la usan los QR y el asistente).
+Ruta ciudadana: **Evaluar un trámite → dependencia → trámite → encuesta** (`/evaluar/<id>`), o buscando el
+trámite por nombre o clave en `/dependencias`. También se puede entrar con la clave estable del catálogo:
+`/evaluar/clave/HMO-00061` (la usan los QR, las fichas y el asistente). Las claves anteriores de los 25 trámites
+originales (p. ej. `/evaluar/clave/agua-tarifa-social`) redirigen de forma permanente a la clave HMO, y una clave
+desconocida muestra una página que lo explica. Detalle en [`docs/CATALOGO.md`](docs/CATALOGO.md).
 
 | Paso | Obligatorio | Detalle |
 |---|---|---|
@@ -219,7 +225,7 @@ Botón flotante (el sol, esquina inferior derecha) en todas las páginas del por
 - Responde sobre los **196 trámites** del [Portal de Trámites de Hermosillo](https://tramites.hermosillo.gob.mx/)
   (requisitos, costo, plazos, horarios, contacto, enlace en línea) con **RAG**: búsqueda híbrida BM25 +
   embeddings de Gemini, y respuesta generada con Gemini.
-- Invita a evaluar el trámite con el enlace directo y canaliza quejas y denuncias a
+- Invita a evaluar cualquiera de los 196 trámites con su enlace directo y canaliza quejas y denuncias a
   <https://denuncias.hermosillo.gob.mx/>.
 - Usa varios modelos de Gemini en orden: si uno no tiene cuota (429), está saturado (503) o tarda en responder,
   pasa al siguiente sin hacer esperar a la persona. Con la **cuota gratuita** suele responder el modelo «lite»,
@@ -258,26 +264,27 @@ Filtros opcionales: `dependencia=<slug>`, `tramite=<clave>`, `incluir_demo=true|
 
 ## Catálogo de trámites evaluables
 
-El catálogo de la encuesta (25 trámites, 5 por dependencia) está en `prisma/catalogo/tramites.json`, verificado
-contra el [Portal de Trámites y Servicios del Ayuntamiento](https://tramites.hermosillo.gob.mx/). Cada trámite
-tiene un `id` estable, su `nombre` y su `modalidad` oficial (`ventanilla`, `en_linea` o `con_formato`).
+Un solo catálogo para la encuesta, los resultados, los QR, los datos abiertos y el asistente: los **196 trámites**
+de **21 dependencias** del [Portal de Trámites y Servicios del Ayuntamiento](https://tramites.hermosillo.gob.mx/),
+extraídos en `src/lib/asistente/tramites-hermosillo.json`. Cada trámite se identifica con su clave del portal
+(`HMO-00061`); su modalidad (ventanilla, en línea o con formato) se deriva del catálogo con reglas explícitas.
 
-Para aplicar cambios del catálogo a la base de datos:
+Para actualizarlo cuando cambie el portal:
 
 ```powershell
-npm run db:catalogo
+npm run asistente:extraer   # descarga el catálogo
+npm run db:catalogo         # lo aplica en la base de datos y lo verifica
 ```
 
 El importador:
-
 - **es idempotente**: si se ejecuta de nuevo sin cambios, no escribe nada;
 - **conserva las evaluaciones**: actualiza cada trámite en su lugar (mismo id interno), nunca borra;
-- empareja por `id` del catálogo; un trámite que desaparece del archivo se **desactiva**, no se elimina;
-- valida que haya 5 trámites por dependencia y que no haya identificadores repetidos;
+- crea las dependencias que falten y guarda las claves anteriores como alias (los QR impresos siguen sirviendo);
+- un trámite que desaparece del portal se **desactiva**, no se elimina;
+- valida claves únicas, que cada trámite tenga dependencia y la cobertura completa (196/196);
 - trabaja en una sola transacción y registra los cambios en la bitácora.
 
-> El archivo verificado usa el id `ordenamiento-desarrollo-urbano`; el importador lo asocia a la dependencia
-> `ordenamiento-y-desarrollo-urbano` (su URL pública) mediante un alias.
+Reglas de nombres, modalidad, alias y supuestos en [`docs/CATALOGO.md`](docs/CATALOGO.md).
 
 ## Dos portales
 
@@ -305,9 +312,10 @@ contraseña (no la de `.env.example`); cámbiala o elimina las cuentas antes de 
 
 ## Datos demostrativos
 
-`npm run db:seed` crea las dependencias, importa el catálogo y, **sólo si la base no tiene ninguna**,
-genera evaluaciones ficticias con `esDemo = true` (folios `DEMO-2026-000001`, …), que el sitio identifica con
-avisos visibles. El seed nunca borra evaluaciones, así que puede ejecutarse varias veces. Para no generar datos
+`npm run db:seed` importa el catálogo (dependencias y trámites) y, **sólo si la base no tiene ninguna**,
+genera evaluaciones ficticias con `esDemo = true` (folios `DEMO-2026-000001`, …) **sólo para los 25 trámites
+originales del prototipo**, que el sitio identifica con avisos visibles. Los demás trámites empiezan sin
+evaluaciones y los tableros muestran «Aún no hay suficientes evaluaciones» hasta llegar a 5. El seed nunca borra evaluaciones, así que puede ejecutarse varias veces. Para no generar datos
 demo: `SEED_DEMO="false"`.
 
 ## Seguridad
@@ -318,6 +326,12 @@ demo: `SEED_DEMO="false"`.
   que la plataforma sobrescribe.
 - Sesiones del panel con cookie `httpOnly`, `SameSite=Lax` y `Secure` en producción.
 - Secretos sólo en variables de entorno (`.env*` y `.vercel` están en `.gitignore`; `.vercelignore` evita subirlos con la CLI).
+
+## Integración continua
+
+`.github/workflows/ci.yml` corre en cada push a `main` y en cada PR, con un PostgreSQL 16 desechable:
+migraciones, importación del catálogo (dos veces, la segunda no debe cambiar nada), `verificar:catalogo`,
+typecheck, lint, pruebas, compilación y la verificación de las 222 rutas de evaluación en el sitio compilado.
 
 ## Flujo de trabajo con Git
 

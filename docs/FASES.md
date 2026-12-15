@@ -41,3 +41,26 @@ orden intercambiado, renombre y reemplazo de un trámite: comportamiento correct
 **Pendiente**
 
 - Fases 2 a 5.
+
+## Fase 0 — Entorno y catálogo único ✅
+
+**0A. Entorno** (ver `docs/ENTORNO.md`): Node 22 con fnm, PostgreSQL integrado también en Linux y macOS
+(`db:local`), `eslint-config-next` 16 para que `npm run lint` vuelva a funcionar.
+
+**0B. Los 196 trámites evaluables** (ver `docs/CATALOGO.md`)
+- Fuente única: `src/lib/asistente/tramites-hermosillo.json`. Se retiró `prisma/catalogo/tramites.json`; sus 25
+  trámites quedan en `src/lib/catalogo/equivalencias.json` (clave anterior → clave HMO, nombre verificado).
+- Migración aditiva `20261120000000_catalogo_completo`: tablas `AliasTramite` y `AliasDependencia`.
+- Importador reescrito: 21 dependencias y 196 trámites, modalidad por reglas, alias, desactivación, bitácora.
+- `/evaluar/clave/<clave>` como manejador de ruta (307/308 reales) y página `/evaluar/no-encontrado`.
+- Buscador sin JavaScript en `/dependencias` y dentro de cada dependencia con más de 10 trámites.
+- Tableros: el ranking sólo compara grupos con 5 evaluaciones o más; los demás se listan aparte con
+  «Aún no hay suficientes evaluaciones». En público, un grupo chico tampoco publica su desglose.
+- Filtros `?tramite=` y `?dependencia=` con alias en datos abiertos, CSV y panel.
+- Datos demo sólo para los 25 originales. `npm run verificar:catalogo` y CI en GitHub Actions.
+
+**Verificación:** migración sobre la base con 607 evaluaciones demo: 171 creados, 25 asignados a su clave HMO,
+mismos 25 ids internos con sus mismas evaluaciones; segunda ejecución sin cambios. Base vacía: 196 creados.
+Prueba de retiro y regreso de un trámite con evaluaciones (se desactiva y se reactiva, 607 → 607).
+`verificar:catalogo --sitio`: 222/222 rutas (196 HMO → 307, 25 anteriores → 308, 1 desconocida).
+

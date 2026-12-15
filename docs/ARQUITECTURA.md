@@ -32,6 +32,8 @@ Dependencia 1─* Evaluacion          (desnormalizado para agregar rápido)
 Dependencia 1─* AccionMejora *─0..1 Tramite
 Dependencia 1─* Usuario (null para ADMINISTRADOR)
 Usuario 1─* Sesion · Usuario 1─* Bitacora
+Tramite 1─* AliasTramite            (claves anteriores → clave HMO)
+Dependencia 1─* AliasDependencia    (slugs anteriores)
 Usuario 1─* AccionMejora (creadoPor / validadaPor)
 Usuario 1─* Evaluacion (comentarioRevisadoPor)
 ```
@@ -41,9 +43,12 @@ de la ENCIG), `pagoIndebido?` (null = no respondió), `comentario?`, `estadoCome
 (SIN_COMENTARIO · PENDIENTE · APROBADO · RECHAZADO), `comentarioRedactado`, `esDemo`, `createdAt`.
 No existe ningún campo para nombre, CURP, correo, expediente ni IP.
 
-**Tramite**: `clave` (id estable del catálogo oficial, única), `nombre`, `modalidad`
-(VENTANILLA · EN_LINEA · CON_FORMATO), `orden`, `activo`. Se importa con `npm run db:catalogo`, que actualiza
-en su lugar y nunca borra.
+**Tramite**: `clave` (clave HMO del Portal de Trámites, única), `nombre`, `modalidad`
+(VENTANILLA · EN_LINEA · CON_FORMATO), `orden`, `activo`. Los 196 trámites se importan con `npm run db:catalogo`
+desde `src/lib/asistente/tramites-hermosillo.json`, que actualiza en su lugar y nunca borra (ver `docs/CATALOGO.md`).
+
+**AliasTramite** / **AliasDependencia**: claves y slugs anteriores que redirigen a los vigentes (QR impresos,
+enlaces viejos, filtros de datos abiertos).
 
 **AccionMejora**: `estado` (PENDIENTE · EN_REVISION · EN_PROCESO · CONCLUIDA), `validada`, `validadaPor`,
 `publicada`, `publicadaEn`, `esDemo`. Regla: `publicada` exige `validada`; quien valida no puede ser quien
@@ -64,6 +69,8 @@ creó la acción.
 | `/` | 1 | Inicio con indicadores reales |
 | `/dependencias`, `/dependencias/[slug]` | 1 | Catálogo |
 | `/evaluar/[tramiteId]`, `/evaluar/gracias` | 1 | Encuesta y confirmación |
+| `/evaluar/clave/[clave]` | 0B | Manejador de ruta: clave HMO → 307 a la encuesta; clave anterior → 308 a la HMO |
+| `/evaluar/no-encontrado` | 0B | Clave desconocida, con buscador |
 | `/metodologia`, `/privacidad` | 1 | Transparencia |
 | `/resultados`, `/resultados/csv` | 2 | Dashboard público y exportación agregada |
 | `/acciones` | 4 | Acciones de mejora publicadas |
@@ -78,13 +85,14 @@ creó la acción.
 prisma/
   schema.prisma            modelo
   migrations/              SQL versionado
-  catalogo/                dependencias.ts · tramites.json (catálogo oficial)
+  catalogo/                importar.ts · verificar.ts (aplican y comprueban el catálogo)
   seed.ts                  carga idempotente + datos demo
 src/
   app/(portal)/            portal ciudadano
   components/ui/           shadcn/ui
   components/portal/       encabezado, pie, aviso de prototipo, prosa
   components/encuesta/     estrellas y formulario
+  lib/catalogo/            reglas y plan puros del catálogo, dependencias, equivalencias, resolver de claves
   lib/consultas/           acceso a datos (público / interno)
   lib/validaciones/        esquemas Zod y redacción de datos personales
 tests/                     Vitest
@@ -94,7 +102,7 @@ tests/                     Vitest
 
 | Riesgo | Mitigación |
 |---|---|
-| Cambios futuros al catálogo | Importador idempotente por clave; trámites retirados se desactivan, no se borran. |
+| Cambios futuros al catálogo | Importador idempotente por clave HMO; trámites retirados se desactivan, no se borran; claves anteriores como alias; `verificar:catalogo` en la CI. |
 | Next.js 16 muy reciente | Se leyó la documentación incluida en `node_modules/next/dist/docs`; caché de componentes desactivada. |
 | Spam / envíos repetidos | Límite por conexión, campo trampa; en producción, sustituir por almacén compartido (Redis) y CAPTCHA accesible. |
 | Datos personales en comentarios | Redacción automática + moderación humana obligatoria. |
