@@ -85,11 +85,12 @@ model Dependencia {
   evaluaciones Evaluacion[]
   acciones     AccionMejora[]
   usuarios     Usuario[]
+  alias        AliasDependencia[]
 }
 
 model Tramite {
   id            String   @id @default(cuid())
-  /// Identificador estable del catálogo oficial (p. ej. "agua-tarifa-social"). Clave de importación.
+  /// Clave pública y estable del Portal de Trámites (p. ej. "HMO-00061"). Clave de importación.
   clave         String?  @unique
   dependenciaId String
   nombre        String
@@ -105,6 +106,7 @@ model Tramite {
   dependencia  Dependencia    @relation(fields: [dependenciaId], references: [id], onDelete: Restrict)
   evaluaciones Evaluacion[]
   acciones     AccionMejora[]
+  alias        AliasTramite[]
 
   @@unique([dependenciaId, orden])
   @@index([dependenciaId, activo])
@@ -243,4 +245,27 @@ model LimiteUso {
   expiraEn DateTime
 
   @@index([expiraEn])
+}
+
+/// Claves anteriores de un trámite (p. ej. "agua-tarifa-social" → HMO-00061). Mantienen vivos los
+/// códigos QR impresos y los enlaces viejos: /evaluar/clave/<anterior> redirige a la clave actual.
+model AliasTramite {
+  clave     String   @id
+  tramiteId String
+  createdAt DateTime @default(now())
+
+  tramite Tramite @relation(fields: [tramiteId], references: [id], onDelete: Cascade)
+
+  @@index([tramiteId])
+}
+
+/// Slugs anteriores o alternativos de una dependencia (p. ej. "ordenamiento-desarrollo-urbano").
+model AliasDependencia {
+  slug          String   @id
+  dependenciaId String
+  createdAt     DateTime @default(now())
+
+  dependencia Dependencia @relation(fields: [dependenciaId], references: [id], onDelete: Cascade)
+
+  @@index([dependenciaId])
 }

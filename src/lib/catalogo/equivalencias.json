@@ -1,0 +1,156 @@
+{
+  "_descripcion": "Trámites que el prototipo evaluaba antes de usar el catálogo completo. 'anterior' es la clave que traen los QR impresos y los enlaces viejos; 'clave' es la del Portal de Trámites. 'nombre' es el nombre verificado que se muestra en lugar del oficial en mayúsculas. 'modalidad' es la que verificó el equipo a mano y sirve para probar las reglas de inferencia. Sólo estos trámites reciben evaluaciones demostrativas.",
+  "_verificado": "2026-11-11 (nombres y modalidades); emparejados por nombre exacto con el catálogo extraído el 2026-11-11",
+  "tramites": [
+    {
+      "anterior": "tesoreria-pago-contribuciones",
+      "clave": "HMO-00494",
+      "nombre": "Pago de contribuciones municipales: impuesto predial, multas de tránsito, multas administrativas y otras contribuciones.",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "tesoreria-certificado-no-adeudo-predial",
+      "clave": "HMO-00035",
+      "nombre": "Certificado de no adeudo de impuesto predial",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "tesoreria-traslado-dominio",
+      "clave": "HMO-00512",
+      "nombre": "Manifestación de traslado de dominio predio urbano",
+      "modalidad": "en_linea"
+    },
+    {
+      "anterior": "tesoreria-convenio-predial",
+      "clave": "HMO-00318",
+      "nombre": "Convenio de impuesto predial",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "tesoreria-descuento-grupos-vulnerables",
+      "clave": "HMO-00479",
+      "nombre": "Solicitud de descuento a grupos vulnerables",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "agua-pago-servicios",
+      "clave": "HMO-00450",
+      "nombre": "Pago de servicios de agua, drenaje y saneamiento",
+      "modalidad": "en_linea"
+    },
+    {
+      "anterior": "agua-contratacion-servicios",
+      "clave": "HMO-00059",
+      "nombre": "Contratación de servicios de agua y drenaje",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "agua-aclaraciones",
+      "clave": "HMO-00446",
+      "nombre": "Aclaraciones",
+      "modalidad": "en_linea"
+    },
+    {
+      "anterior": "agua-convenio-pago",
+      "clave": "HMO-00060",
+      "nombre": "Convenio de pago",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "agua-tarifa-social",
+      "clave": "HMO-00061",
+      "nombre": "Tarifa social",
+      "modalidad": "en_linea"
+    },
+    {
+      "anterior": "urbano-licencia-construccion",
+      "clave": "HMO-00186",
+      "nombre": "Licencia de construcción, remodelación y ampliación habitacional",
+      "modalidad": "en_linea"
+    },
+    {
+      "anterior": "urbano-licencia-funcionamiento",
+      "clave": "HMO-00420",
+      "nombre": "Licencia de funcionamiento (establecimientos comerciales, industriales o de servicios)",
+      "modalidad": "en_linea"
+    },
+    {
+      "anterior": "urbano-licencia-uso-suelo",
+      "clave": "HMO-00227",
+      "nombre": "Licencia de uso de suelo",
+      "modalidad": "en_linea"
+    },
+    {
+      "anterior": "urbano-numero-oficial",
+      "clave": "HMO-00211",
+      "nombre": "Autorización de número oficial",
+      "modalidad": "en_linea"
+    },
+    {
+      "anterior": "urbano-regularizacion-construccion",
+      "clave": "HMO-00210",
+      "nombre": "Regularización de construcción (menor a 60 m²)",
+      "modalidad": "en_linea"
+    },
+    {
+      "anterior": "transito-autorizacion-licencia-conducir",
+      "clave": "HMO-00137",
+      "nombre": "Autorización para obtención de licencia de conducir",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "transito-convenio-accidente-devolucion",
+      "clave": "HMO-00267",
+      "nombre": "Convenio por accidente y devolución de vehículo a disposición de Tránsito Municipal",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "transito-aviso-extravio-placas",
+      "clave": "HMO-00128",
+      "nombre": "Aviso de extravío de placas",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "transito-constancia-peritaje",
+      "clave": "HMO-00316",
+      "nombre": "Solicitud de constancia de peritaje mecánico",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "transito-permiso-carga-descarga",
+      "clave": "HMO-00455",
+      "nombre": "Permiso para maniobra de carga y descarga",
+      "modalidad": "en_linea"
+    },
+    {
+      "anterior": "dif-certificado-discapacidad",
+      "clave": "HMO-00433",
+      "nombre": "Expedición de certificado de discapacidad",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "dif-tarjeton-discapacidad",
+      "clave": "HMO-00464",
+      "nombre": "Trámite de tarjetón de discapacidad",
+      "modalidad": "con_formato"
+    },
+    {
+      "anterior": "dif-apoyos-alimentarios",
+      "clave": "HMO-00280",
+      "nombre": "Programas de apoyos alimentarios",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "dif-convenios-pension-alimenticia",
+      "clave": "HMO-00466",
+      "nombre": "Convenios de pensión alimenticia",
+      "modalidad": "ventanilla"
+    },
+    {
+      "anterior": "dif-recepcion-denuncias-vulneracion-derechos",
+      "clave": "HMO-00402",
+      "nombre": "Recepción de denuncias por vulneración de derechos de niñas, niños, adolescentes y adultos mayores",
+      "modalidad": "ventanilla"
+    }
+  ]
+}
