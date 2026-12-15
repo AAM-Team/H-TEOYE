@@ -104,12 +104,13 @@ Pon los valores en `.env` (o los secretos en `.env.local`). **Nunca subas estos 
 | `SITIO_URL` | No | Dominio de los códigos QR (por defecto, el de producción en Vercel) |
 | `SALT_DISOCIACION` | Recomendada en producción | Sal para los identificadores anónimos de los datos abiertos |
 
-### PostgreSQL local sin Docker (Windows)
+### PostgreSQL local sin Docker (Windows, Linux y macOS)
 
 Si Prisma falla con `ECONNREFUSED` en `localhost:5432`, la base de datos no está iniciada.
 Como alternativa a Docker, puedes usar PostgreSQL 16 dentro del proyecto:
 
 ```powershell
+# Windows: windows-x64 · Linux: linux-x64 o linux-arm64 · macOS: darwin-arm64 o darwin-x64
 npm install --prefix .local/postgres-runtime --no-save --package-lock=false @embedded-postgres/windows-x64@16.15.0-beta.19
 npm run db:local
 npm run db:deploy
@@ -118,7 +119,7 @@ npm run dev
 ```
 
 El script usa el usuario, contraseña, puerto y base de `DATABASE_URL` en `.env`.
-Los datos persisten en `.local/postgres-data` (excluido de Git). Después de reiniciar Windows,
+Los datos persisten en `.local/postgres-data` (excluido de Git). Después de reiniciar el equipo,
 ejecuta `npm run db:local` antes de `npm run dev`. Para detener la base: `npm run db:local:stop`.
 No ejecutes esta alternativa y Docker en el mismo puerto a la vez; si el puerto 5432 está ocupado por otro
 PostgreSQL, cambia el puerto en `DATABASE_URL`.

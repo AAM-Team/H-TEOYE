@@ -8,17 +8,24 @@ import pg from "pg";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const local = path.join(root, ".local");
 const data = path.join(local, "postgres-data");
-const bin = path.join(local, "postgres-runtime/node_modules/@embedded-postgres/windows-x64/native/bin");
+// Paquete del motor integrado según el sistema: windows-x64, linux-x64, linux-arm64, darwin-x64 o darwin-arm64.
+const plataforma = { win32: "windows", linux: "linux", darwin: "darwin" }[process.platform];
+const paquete = `@embedded-postgres/${plataforma}-${process.arch}`;
+const bin = path.join(local, "postgres-runtime/node_modules", paquete, "native/bin");
+const ext = process.platform === "win32" ? ".exe" : "";
 const action = process.argv[2] ?? "start";
 const url = new URL(process.env.DATABASE_URL ?? "");
-if (process.platform !== "win32" || !["localhost", "127.0.0.1"].includes(url.hostname)) {
-  throw new Error("Este script solo administra PostgreSQL local en Windows.");
+if (!plataforma || !["x64", "arm64"].includes(process.arch)) {
+  throw new Error(`Sistema no soportado por el PostgreSQL integrado: ${process.platform}-${process.arch}.`);
+}
+if (!["localhost", "127.0.0.1"].includes(url.hostname)) {
+  throw new Error("Este script solo administra un PostgreSQL local (localhost).");
 }
 if (!["start", "stop"].includes(action)) throw new Error("Usa: npm run db:local [-- stop]");
-if (!existsSync(path.join(bin, "pg_ctl.exe"))) {
-  throw new Error("Instala el motor local: npm install --prefix .local/postgres-runtime --no-save --package-lock=false @embedded-postgres/windows-x64@16.15.0-beta.19");
+if (!existsSync(path.join(bin, `pg_ctl${ext}`))) {
+  throw new Error(`Instala el motor local: npm install --prefix .local/postgres-runtime --no-save --package-lock=false ${paquete}@16.15.0-beta.19`);
 }
-const run = (name, args, options = {}) => execFileSync(path.join(bin, `${name}.exe`), args, {
+const run = (name, args, options = {}) => execFileSync(path.join(bin, `${name}${ext}`), args, {
   windowsHide: true, stdio: "inherit", ...options,
 });
 if (action === "stop") {

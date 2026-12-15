@@ -38,33 +38,19 @@ Se usa npm, no pnpm, aunque el repositorio también tenga `pnpm-lock.yaml`.
 - `.env.local` guarda los secretos: `GEMINI_API_KEY` y `LIMITE_SAL` (32 bytes aleatorios en hexadecimal).
   Tiene permisos `600` y Git lo ignora (regla `.env*` de `.gitignore`). Nunca se imprime ni se sube.
 
-## PostgreSQL sin Docker en Linux
+## PostgreSQL sin Docker
 
-`npm run db:local` sólo funciona en Windows (busca `pg_ctl.exe`). En Linux se usan los mismos binarios
-integrados a mano:
+`npm run db:local` funciona en Windows, Linux y macOS con el motor integrado del sistema correspondiente:
 
 ```bash
 npm install --prefix .local/postgres-runtime --no-save --package-lock=false @embedded-postgres/linux-x64@16.15.0-beta.19
-BIN=.local/postgres-runtime/node_modules/@embedded-postgres/linux-x64/native/bin
-
-# Sólo la primera vez: crea el clúster con el usuario y contraseña de DATABASE_URL
-umask 077; printf 'hteoye\n' > .local/pwfile
-$BIN/initdb -D .local/postgres-data -U hteoye --pwfile .local/pwfile --auth=scram-sha-256 --encoding=UTF8 --locale=C
-rm .local/pwfile
-
-# Arrancar (después de cada reinicio del equipo) y detener
-$BIN/pg_ctl -D .local/postgres-data -l .local/postgres.log -o "-h 127.0.0.1 -p 5432" -w start
-$BIN/pg_ctl -D .local/postgres-data -m fast -w stop
-```
-
-La base `hteoye` se crea una vez (por ejemplo con un cliente `pg` de Node); después:
-
-```bash
+npm run db:local          # crea el clúster la primera vez, arranca y crea la base
 npm run db:deploy
 npm run db:seed
+npm run db:local:stop     # detener
 ```
 
-Todo queda en `.local/`, que Git ignora.
+Después de reiniciar el equipo hay que volver a ejecutar `npm run db:local`. Todo queda en `.local/`, que Git ignora.
 
 ## Línea base (antes de cambiar código, rama `main` en `2305702`)
 
@@ -73,7 +59,7 @@ Todo queda en `.local/`, que Git ignora.
 | `npm run db:deploy` | 5 migraciones aplicadas |
 | `npm run db:seed` | 5 dependencias, 25 trámites, 5 cuentas demo, 4 acciones, 607 evaluaciones demo |
 | `npm run typecheck` | ✅ |
-| `npm run lint` | ❌ falla antes de revisar: `eslint.config.mjs` importa `eslint-config-next/core-web-vitals` (formato de la versión 16), pero `package.json` instala `eslint-config-next@15.5.29` |
+| `npm run lint` | ❌ falla antes de revisar (corregido después en `fix(lint)`): `eslint.config.mjs` importa `eslint-config-next/core-web-vitals` (formato de la versión 16), pero `package.json` instala `eslint-config-next@15.5.29` |
 | `npm test` | ✅ 3 archivos, 25 pruebas |
 | `npm run build` | ✅ con un aviso: falta `metadataBase` |
 | `npm ci` | 11 vulnerabilidades reportadas por `npm audit` (6 moderadas, 4 altas, 1 crítica), sin revisar |
