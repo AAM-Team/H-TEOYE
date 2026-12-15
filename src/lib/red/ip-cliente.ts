@@ -4,7 +4,7 @@
  * Detrás de un proxy, la IP real sólo es confiable si la escribe el propio proxy. Cuál cabecera usar
  * depende de la plataforma, así que se configura con IP_CABECERA_CONFIABLE:
  *
- *   x-real-ip            Vercel (la plataforma la sobrescribe con la IP real). Valor por defecto en producción.
+ *   x-real-ip            Una plataforma que la sobrescribe con la IP real. Valor por defecto en producción.
  *   x-forwarded-for:N    Toma el N-ésimo valor contando desde la DERECHA, es decir, el que agregó el proxy
  *                        número N de los tuyos (p. ej. `x-forwarded-for:1` con un solo proxy de confianza,
  *                        como CloudFront en AWS Amplify). Los valores de la izquierda los puede inventar el
@@ -40,6 +40,20 @@ function limpiarIp(valor: string | null | undefined) {
   return /^[0-9a-f:.]{2,45}$/i.test(v) ? v.toLowerCase() : null;
 }
 
+/**
+ * Con IP_DIAGNOSTICO=1 escribe UNA vez por proceso, en el registro del servidor, qué cabeceras de red llegan y
+ * cuántos valores trae X-Forwarded-For (nunca los valores ni las IP). Sirve para elegir IP_CABECERA_CONFIABLE
+ * en una plataforma nueva; después se apaga.
+ */
+let diagnosticado = false;
+function diagnosticar(h: Headers) {
+  if (diagnosticado || process.env.IP_DIAGNOSTICO !== "1") return;
+  diagnosticado = true;
+  const nombres = [...h.keys()].filter((k) => /forwarded|real-ip|client-ip|viewer|cloudfront|x-amz|true-client/.test(k));
+  const saltos = (h.get("x-forwarded-for") ?? "").split(",").filter((x) => x.trim()).length;
+  console.info(`[red] cabeceras de red: ${nombres.join(", ") || "ninguna"} · valores en x-forwarded-for: ${saltos}`);
+}
+
 export function ipCliente(
   h: Headers,
   entorno: { configuracion?: string; produccion?: boolean } = {
@@ -47,6 +61,7 @@ export function ipCliente(
     produccion: process.env.NODE_ENV === "production",
   },
 ): string {
+  diagnosticar(h);
   const produccion = entorno.produccion ?? false;
   const origen = interpretarConfiguracion(entorno.configuracion, produccion);
   const respaldo = produccion ? SIN_IP : "conexion-local";

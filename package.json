@@ -19,6 +19,7 @@
     "db:local:stop": "node scripts/local-db.mjs stop",
     "postinstall": "prisma generate",
     "db:catalogo": "tsx prisma/importar-catalogo.ts",
+    "db:amplify": "node scripts/migraciones-amplify.mjs",
     "asistente:extraer": "node scripts/extraer-tramites.mjs",
     "asistente:indexar": "node scripts/indexar-tramites.mjs",
     "verificar:catalogo": "tsx scripts/verificar-catalogo.ts",
@@ -34,6 +35,7 @@
     "revision:mis-tramites": "node scripts/revision-mis-tramites.mjs"
   },
   "dependencies": {
+    "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-sdk/client-bedrock-runtime": "^3.1190.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/public-sans": "^5.3.0",
@@ -61,6 +63,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@prisma/driver-adapter-utils": "^6.19.3",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",

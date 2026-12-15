@@ -1,21 +1,9 @@
 import "server-only";
 import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { adaptadorPrisma } from "@/lib/db/adaptador";
 
-/**
- * Cliente de Prisma único por proceso.
- * Usa el adaptador nativo de PostgreSQL (sin motor binario de consultas).
- */
+/** Cliente de Prisma único por proceso. Dónde se conecta: src/lib/db/adaptador.ts. */
 const globalParaPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-function crearCliente() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error("Falta la variable de entorno DATABASE_URL. Copia .env.example a .env y ajústala.");
-  }
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
-}
-
-export const prisma = globalParaPrisma.prisma ?? crearCliente();
-
+export const prisma = globalParaPrisma.prisma ?? new PrismaClient({ adapter: adaptadorPrisma() });
 if (process.env.NODE_ENV !== "production") globalParaPrisma.prisma = prisma;

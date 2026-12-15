@@ -13,12 +13,12 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaClient, Canal, EstadoAccion, EstadoComentario, Problema, Rol } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { adaptadorPrisma } from "../src/lib/db/adaptador";
 import { importarCatalogo, leerCatalogo } from "./catalogo/importar";
 import { PROBLEMAS_POR_CANAL } from "../src/lib/constantes";
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
+  adapter: adaptadorPrisma(),
 });
 /** Generador pseudoaleatorio determinista (mulberry32) para que el demo sea reproducible. */
 function prng(semilla: number) {

@@ -1,0 +1,5 @@
+# Lo que no se sube al desplegar (además de lo que ya excluye .gitignore).
+.github/
+docs/
+tests/
+scripts/revision-*.mjs

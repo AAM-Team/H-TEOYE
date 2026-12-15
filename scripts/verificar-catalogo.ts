@@ -9,7 +9,7 @@
  */
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { adaptadorPrisma } from "../src/lib/db/adaptador";
 import { leerCatalogo } from "../prisma/catalogo/importar";
 import { imprimirComprobaciones, verificarCatalogo } from "../prisma/catalogo/verificar";
 
@@ -20,7 +20,7 @@ if (indice > -1 && !sitio) {
   process.exit(2);
 }
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const prisma = new PrismaClient({ adapter: adaptadorPrisma() });
 
 async function main() {
   const { plan, extraido } = leerCatalogo();

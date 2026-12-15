@@ -1,0 +1,17 @@
+// Configuración de AWS Amplify (Gen 3). Las variables y secretos NO van aquí: se guardan con
+// `aws amplifygen3 var set` (ver README, «Despliegue en AWS Amplify»).
+{
+  "name": "h-teoye",
+  "deploy": {
+    "install": "npm ci",
+    // El adaptador corre `next build` (y antes `prisma generate`, en postinstall) y empaqueta para Amplify.
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  // Base de datos PostgreSQL administrada. Cada despliegue aplica migrations/ (se genera con npm run db:amplify).
+  "backend": {},
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}

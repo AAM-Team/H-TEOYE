@@ -198,7 +198,7 @@ recurso en la región del proyecto, da al rol del servidor sólo `bedrock:Invoke
 ## Red
 
 - `src/lib/red/ip-cliente.ts` es el único lugar que lee la IP. `IP_CABECERA_CONFIABLE`: `x-real-ip` (por
-  defecto en producción, Vercel), `x-forwarded-for:N` (toma el N-ésimo valor desde la derecha, p. ej. `:1` detrás
+  defecto en producción), `x-forwarded-for:N` (toma el N-ésimo valor desde la derecha, p. ej. `:1` detrás
   de CloudFront en Amplify), otra cabecera que el proxy sobrescriba, o `ninguna`. Nunca toma el primer valor de
   `X-Forwarded-For`.
 - `src/lib/red/origen.ts` es el único lugar que valida el origen: host de la petición, `SITIO_URL` y

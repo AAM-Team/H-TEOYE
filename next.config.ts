@@ -6,8 +6,6 @@ import type { NextConfig } from "next";
  * y el modelo de renderizado dinámico clásico es más predecible para el prototipo.
  */
 const desarrollo = process.env.NODE_ENV !== "production";
-// La barra de comentarios de Vercel sólo se inyecta en despliegues de vista previa.
-const vistaPrevia = process.env.VERCEL_ENV === "preview";
 
 /**
  * Política de seguridad de contenido: todo se sirve desde el propio sitio.
@@ -16,12 +14,12 @@ const vistaPrevia = process.env.VERCEL_ENV === "preview";
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${desarrollo ? " 'unsafe-eval'" : ""}${vistaPrevia ? " https://vercel.live" : ""}`,
+  `script-src 'self' 'unsafe-inline'${desarrollo ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self'${desarrollo ? " ws: wss:" : ""}${vistaPrevia ? " https://vercel.live wss://ws-us3.pusher.com" : ""}`,
-  `frame-src ${vistaPrevia ? "https://vercel.live" : "'none'"}`,
+  `connect-src 'self'${desarrollo ? " ws: wss:" : ""}`,
+  "frame-src 'none'",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -32,10 +30,6 @@ const csp = [
 const nextConfig: NextConfig = {
   // Habilitar salida standalone para Docker
   output: "standalone",
-  // La compilación de producción no interfiere con el servidor de desarrollo.
-  // En Vercel debe ser ".next": la plataforma busca ahí la salida de la compilación
-  // (con ".next-production" todos los despliegues fallaban con NEXT_OUTPUT_DIR_MISSING).
-  distDir: process.env.NODE_ENV === "production" && !process.env.VERCEL ? ".next-production" : ".next",
   allowedDevOrigins: ["172.20.10.11"],
   cacheComponents: false,
   poweredByHeader: false,

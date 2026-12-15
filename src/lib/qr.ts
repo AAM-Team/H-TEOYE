@@ -4,8 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { alcance, type UsuarioSesion } from "@/lib/auth/sesion";
 import { rutaEvaluacion } from "@/lib/catalogo/reglas";
 
-/** Sitio publicado; los QR impresos siempre deben llevar aquí, nunca a una computadora local. */
-const SITIO_PUBLICADO = "https://h-teoye.vercel.app";
+/** Sitio publicado en AWS Amplify; los QR impresos siempre deben llevar aquí, nunca a una computadora local. */
+const SITIO_PUBLICADO = "https://h-teoye.amplify.app";
 
 /**
  * Códigos QR para las ventanillas: cada uno abre la encuesta de un trámite.

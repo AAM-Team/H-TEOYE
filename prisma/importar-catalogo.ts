@@ -7,11 +7,11 @@
  */
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { adaptadorPrisma } from "../src/lib/db/adaptador";
 import { importarCatalogo, leerCatalogo } from "./catalogo/importar";
 import { imprimirComprobaciones, verificarCatalogo } from "./catalogo/verificar";
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const prisma = new PrismaClient({ adapter: adaptadorPrisma() });
 
 async function evaluacionesPorTramite() {
   const g = await prisma.evaluacion.groupBy({ by: ["tramiteId"], _count: { _all: true } });
