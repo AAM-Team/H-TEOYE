@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hteoye
+          POSTGRES_PASSWORD: hteoye
+          POSTGRES_DB: hteoye
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hteoye"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Base de datos desechable del propio job: no es un secreto.
+      DATABASE_URL: postgresql://hteoye:hteoye@localhost:5432/hteoye?schema=public
+      SEED_DEMO: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Migraciones
+        run: npx prisma migrate deploy
+      - name: Catálogo completo (dos veces: la segunda no debe cambiar nada)
+        run: |
+          npm run db:catalogo
+          npm run db:catalogo | tee importacion.txt
+          grep -q "0 creados · 0 asignados a su clave HMO · 0 actualizados" importacion.txt
+      - name: Verificar catálogo (196/196)
+        run: npm run verificar:catalogo
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Rutas de evaluación en el sitio compilado (196 claves HMO + claves anteriores)
+        run: |
+          npm start -- --port 3000 > servidor.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
+          npm run verificar:catalogo -- --sitio http://localhost:3000
