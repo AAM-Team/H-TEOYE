@@ -34,8 +34,24 @@ function interpretar(linea: string): Evento[] {
 
 export type Faltante = { clave: string; campo: string; etiqueta: string; estado?: "enviando" | "enviado" | "error" };
 
+export type OpcionAclaracion = { clave: string; etiqueta: string; valor: string };
+export type Derivacion = { entidad: string; dependencia: string; sitio: string };
+/** «¿Te sirvió?»: sin responder, enviando, enviado (con la respuesta) o error. */
+export type Valoracion = { estado: "enviando" | "enviado" | "error"; util: boolean };
 /** Lo que el widget muestra de una respuesta del asistente. */
-export type RespuestaAsistente = { texto: string; fuentes: Fuente[]; faltantes: Faltante[]; error?: string };
+export type RespuestaAsistente = {
+  texto: string;
+  fuentes: Fuente[];
+  faltantes: Faltante[];
+  error?: string;
+  /** Opciones tocables para aclarar a qué trámite se refiere la pregunta. */
+  opciones?: OpcionAclaracion[];
+  /** Sitio oficial de otra dependencia (trámite de otro nivel de gobierno). */
+  derivaciones?: Derivacion[];
+  /** Cómo se respondió (para «¿Te sirvió?»; no se muestra). */
+  modo?: string;
+  valoracion?: Valoracion;
+};
 
 export function aplicarEvento(r: RespuestaAsistente, e: Evento): RespuestaAsistente {
   switch (e.t) {
@@ -49,6 +65,14 @@ export function aplicarEvento(r: RespuestaAsistente, e: Evento): RespuestaAsiste
         : { ...r, faltantes: [...r.faltantes, { clave: e.clave, campo: e.campo, etiqueta: e.etiqueta }] };
     case "error":
       return { ...r, error: e.mensaje };
+    case "opciones":
+      return { ...r, opciones: e.opciones.slice(0, 4) };
+    case "derivacion":
+      return /^https:\/\//.test(e.sitio) && !r.derivaciones?.some((d) => d.sitio === e.sitio)
+        ? { ...r, derivaciones: [...(r.derivaciones ?? []), { entidad: e.entidad, dependencia: e.dependencia, sitio: e.sitio }] }
+        : r;
+    case "meta":
+      return { ...r, modo: e.modo };
     default:
       return r;
   }

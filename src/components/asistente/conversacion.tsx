@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
-import { CircleHelp, ClipboardCheck, ExternalLink, FileText, Megaphone, Mic, Paperclip, SendHorizontal, Square, X } from "lucide-react";
+import { CircleHelp, ClipboardCheck, ExternalLink, FileText, Landmark, Megaphone, Mic, Paperclip, SendHorizontal, Square, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Faltante, RespuestaAsistente } from "./flujo";
 import { LeerEnVoz } from "./leer-en-voz";
@@ -53,7 +53,7 @@ export const Conversacion = forwardRef<ConversacionHandle, { datos: DatosConvers
   { datos, amplia = false, idEntrada = "asistente-entrada" },
   ref,
 ) {
-  const { mensajes, pensando, anuncio, enviar, enviarArchivo, avisarFaltante, capacidades } = datos;
+  const { mensajes, pensando, anuncio, enviar, enviarArchivo, avisarFaltante, valorar, capacidades } = datos;
   const [borrador, setBorrador] = useState("");
   const [adjunto, setAdjunto] = useState<File | null>(null);
   const [errorAdjunto, setErrorAdjunto] = useState("");
@@ -157,7 +157,16 @@ export const Conversacion = forwardRef<ConversacionHandle, { datos: DatosConvers
                 <p className="whitespace-pre-wrap">{m.texto}</p>
               </Burbuja>
             ) : !m.texto ? null : (
-              <MensajeAsistente key={i} m={m} amplia={amplia} onAvisar={(f) => avisarFaltante(i, f)} />
+              <MensajeAsistente
+                key={i}
+                m={m}
+                amplia={amplia}
+                // Las opciones sólo se pueden tocar en la última respuesta (después ya se eligió o se preguntó otra cosa).
+                ultima={i === mensajes.length - 1 && !pensando}
+                onAvisar={(f) => avisarFaltante(i, f)}
+                onElegir={mandar}
+                onValorar={(util) => valorar(i, m, util)}
+              />
             ),
           )}
 
@@ -339,10 +348,50 @@ export const Conversacion = forwardRef<ConversacionHandle, { datos: DatosConvers
   );
 });
 
-function MensajeAsistente({ m, amplia, onAvisar }: { m: Extract<Mensaje, { rol: "asistente" }>; amplia: boolean; onAvisar: (f: Faltante) => void }) {
+type PropsMensaje = {
+  m: Extract<Mensaje, { rol: "asistente" }>;
+  amplia: boolean;
+  ultima: boolean;
+  onAvisar: (f: Faltante) => void;
+  onElegir: (valor: string) => void;
+  onValorar: (util: boolean) => void;
+};
+
+function MensajeAsistente({ m, amplia, ultima, onAvisar, onElegir, onValorar }: PropsMensaje) {
   return (
     <Burbuja rol="asistente" error={Boolean(m.error) && !m.fuentes.length} amplia={amplia}>
       <Markdown texto={m.texto} />
+      {m.opciones && m.opciones.length > 0 && (
+        <div className="mt-3 flex flex-col gap-2" role="group" aria-label="Elige una opción">
+          {m.opciones.map((o) => (
+            <button
+              key={o.clave}
+              type="button"
+              disabled={!ultima}
+              onClick={() => onElegir(o.valor)}
+              className="presionable min-h-11 rounded-2xl border border-teal/30 bg-background px-3 py-2 text-left text-xs font-semibold text-teal-ink hover:border-teal hover:bg-teal-soft disabled:opacity-60"
+            >
+              {o.etiqueta}
+            </button>
+          ))}
+        </div>
+      )}
+      {m.derivaciones?.map((d) => (
+        <a
+          key={d.sitio}
+          href={d.sitio}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 flex min-h-11 items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-teal-ink hover:border-teal"
+        >
+          <Landmark className="size-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            Ir al sitio oficial <span className="font-normal text-muted-foreground">· {d.dependencia}</span>
+          </span>
+          <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+          <span className="sr-only">(se abre en otra pestaña)</span>
+        </a>
+      ))}
       {m.faltantes.length > 0 && (
         <ul className="mt-3 space-y-1.5">
           {m.faltantes.map((f) => (
@@ -354,11 +403,35 @@ function MensajeAsistente({ m, amplia, onAvisar }: { m: Extract<Mensaje, { rol: 
       )}
       {m.fuentes.length > 0 && <TarjetaFuentes fuentes={m.fuentes} />}
       {!m.error && (
-        <div className="mt-2">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <LeerEnVoz texto={m.texto} />
+          {m.modo && m.modo !== "saludo" && <TeSirvio valoracion={m.valoracion} onValorar={onValorar} />}
         </div>
       )}
     </Burbuja>
+  );
+}
+
+/** «¿Te sirvió?» sí/no. Anónimo: sólo cuenta el modo de la respuesta y el trámite citado. */
+function TeSirvio({ valoracion, onValorar }: { valoracion?: RespuestaAsistente["valoracion"]; onValorar: (util: boolean) => void }) {
+  if (valoracion?.estado === "enviado") return <p className="text-xs font-medium text-teal-ink">Gracias por tu respuesta.</p>;
+  const boton = (util: boolean) => (
+    <button
+      type="button"
+      onClick={() => onValorar(util)}
+      disabled={valoracion?.estado === "enviando"}
+      aria-label={util ? "Sí me sirvió" : "No me sirvió"}
+      className="presionable flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-teal-soft hover:text-teal-ink disabled:opacity-50"
+    >
+      {util ? <ThumbsUp className="size-4" aria-hidden="true" /> : <ThumbsDown className="size-4" aria-hidden="true" />}
+    </button>
+  );
+  return (
+    <div className="flex items-center gap-0.5 text-xs text-muted-foreground" role="group" aria-label="¿Te sirvió esta respuesta?">
+      <span className="mr-1">{valoracion?.estado === "error" ? "No se pudo enviar. ¿Te sirvió?" : "¿Te sirvió?"}</span>
+      {boton(true)}
+      {boton(false)}
+    </div>
   );
 }
 

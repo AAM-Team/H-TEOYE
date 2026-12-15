@@ -212,6 +212,23 @@ export function useConversacion() {
     }
   }, []);
 
+  /** «¿Te sirvió?»: contador anónimo (modo + trámite citado + sí/no), sin el texto de la conversación. */
+  const valorar = useCallback(async (indice: number, respuesta: RespuestaAsistente, util: boolean) => {
+    if (!respuesta.modo) return;
+    const marcar = (estado: "enviando" | "enviado" | "error") =>
+      setMensajes((m) => m.map((x, i) => (i === indice && x.rol === "asistente" ? { ...x, valoracion: { estado, util } } : x)));
+    marcar("enviando");
+    try {
+      const r = await fetch("/api/asistente/valoracion", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...ENCABEZADO_ASISTENTE },
+        body: JSON.stringify({ modo: respuesta.modo, clave: respuesta.fuentes[0]?.clave ?? null, util }),
+      });
+      marcar(r.ok ? "enviado" : "error");
+    } catch {
+      marcar("error");
+    }
+  }, []);
   const reiniciar = useCallback(() => {
     controlador.current?.abort();
     setMensajes([]);
@@ -219,7 +236,7 @@ export function useConversacion() {
     setAnuncio("");
   }, []);
 
-  return { mensajes, pensando, anuncio, capacidades, enviar, enviarArchivo, avisarFaltante, reiniciar };
+  return { mensajes, pensando, anuncio, capacidades, enviar, enviarArchivo, avisarFaltante, valorar, reiniciar };
 }
 
 export type Conversacion = ReturnType<typeof useConversacion>;

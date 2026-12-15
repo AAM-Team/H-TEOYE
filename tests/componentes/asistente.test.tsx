@@ -19,12 +19,24 @@ function simularPantalla(movil: boolean) {
 }
 
 /** Respuesta NDJSON como la de /api/asistente, partida en dos fragmentos a mitad de una línea. */
-function respuestaNdjson() {
-  const lineas = [
+const OPCIONES = [
+  { t: "texto", v: "Hay 2 trámites de «licencia». ¿Cuál necesitas?" },
+  {
+    t: "opciones",
+    pregunta: "¿Cuál necesitas?",
+    opciones: [
+      { clave: "HMO-00186", etiqueta: "Licencia de construcción", valor: "requisitos de Licencia de construcción" },
+      { clave: "HMO-00137", etiqueta: "Licencia de conducir", valor: "requisitos de Licencia de conducir" },
+    ],
+  },
+  { t: "meta", modo: "aclaracion", intenciones: ["requisitos"], confianza: "baja", eliminadas: 0, ms: 1 },
+];
+function respuestaNdjson(propias?: unknown[]) {
+  const lineas = (propias ?? [
     { t: "texto", v: "El trámite cuesta **$113.14**." },
     { t: "fuente", fuente: { clave: "HMO-00061", nombre: "Tarifa social", dependencia: "Agua de Hermosillo", enlaceOficial: "https://tramites.hermosillo.gob.mx/?search=TARIFA", evaluar: "/evaluar/clave/HMO-00061", consultado: "15 de diciembre de 2026" } },
     { t: "meta", modo: "directa", intenciones: ["costo"], confianza: "alta", eliminadas: 0, ms: 3 },
-  ]
+  ])
     .map((l) => JSON.stringify(l) + "\n")
     .join("");
   const mitad = Math.floor(lineas.length / 2);
@@ -178,6 +190,41 @@ describe("conversación", () => {
   });
 });
 
+describe("aclaraciones y «¿Te sirvió?»", () => {
+  it("las opciones son botones que envían la pregunta precisa", async () => {
+    let llamadas = 0;
+    global.fetch = vi.fn(async (url: string) =>
+      String(url).endsWith("/capacidades")
+        ? Response.json({ voz: false, transcripcion: false, archivos: false, maxArchivoBytes: 0, maxAudioSegundos: 30 })
+        : respuestaNdjson(llamadas++ === 0 ? OPCIONES : undefined),
+    ) as unknown as typeof fetch;
+    const u = userEvent.setup();
+    montar();
+    await u.click(screen.getByRole("button", { name: /Abrir asistente/ }));
+    await u.type(screen.getByLabelText("Escribe tu pregunta"), "requisitos licencia{Enter}");
+    const grupo = await screen.findByRole("group", { name: "Elige una opción" });
+    await u.click(within(grupo).getByRole("button", { name: "Licencia de conducir" }));
+    await screen.findByText("Fuente: Tarifa social");
+    const envios = vi.mocked(global.fetch).mock.calls.filter((c) => String(c[0]) === "/api/asistente");
+    const cuerpo = JSON.parse(String((envios[1][1] as RequestInit).body));
+    expect(cuerpo.mensajes.at(-1)).toEqual({ rol: "usuario", texto: "requisitos de Licencia de conducir" });
+    // Ya respondida, las opciones anteriores quedan deshabilitadas.
+    expect(within(grupo).getByRole("button", { name: "Licencia de construcción" })).toBeDisabled();
+  });
+  it("«¿Te sirvió?» envía sólo el modo, el trámite citado y sí/no", async () => {
+    const u = userEvent.setup();
+    montar();
+    await u.click(screen.getByRole("button", { name: /Abrir asistente/ }));
+    await u.type(screen.getByLabelText("Escribe tu pregunta"), "tarifa social{Enter}");
+    await screen.findByText("Fuente: Tarifa social");
+    global.fetch = vi.fn(async () => Response.json({ ok: true })) as unknown as typeof fetch;
+    await u.click(screen.getByRole("button", { name: "Sí me sirvió" }));
+    expect(await screen.findByText("Gracias por tu respuesta.")).toBeInTheDocument();
+    const [url, opciones] = vi.mocked(global.fetch).mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/asistente/valoracion");
+    expect(JSON.parse(String(opciones.body))).toEqual({ modo: "directa", clave: "HMO-00061", util: true });
+  });
+});
 describe("/asistente", () => {
   it("el botón flotante no aparece y la página comparte la conversación", async () => {
     ruta = "/asistente";
