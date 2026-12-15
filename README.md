@@ -166,6 +166,7 @@ Si desarrollas desde otro dispositivo en el puerto 3000, agrega su IP a `allowed
 | `npm run db:seed` | Carga dependencias, catálogo y datos demo si no existen (idempotente) |
 | `npm run db:catalogo` | Importa el catálogo completo a la base de datos (idempotente, no toca evaluaciones) |
 | `npm run verificar:catalogo` | Comprueba que los 196 trámites se pueden evaluar (también en la CI) |
+| `npm run revision:visual` | Capturas en móvil y escritorio y revisión de accesibilidad (axe, WCAG AA) con el sitio en marcha |
 | `npm run db:reset` | **Borra** la base local y la vuelve a crear (sólo desarrollo) |
 | `npm run db:studio` | Explorador visual de la base de datos |
 | `npm run db:local` / `db:local:stop` | Inicia o detiene el PostgreSQL integrado |

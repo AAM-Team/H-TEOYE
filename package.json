@@ -21,7 +21,8 @@
     "db:catalogo": "tsx prisma/importar-catalogo.ts",
     "asistente:extraer": "node scripts/extraer-tramites.mjs",
     "asistente:indexar": "node scripts/indexar-tramites.mjs",
-    "verificar:catalogo": "tsx scripts/verificar-catalogo.ts"
+    "verificar:catalogo": "tsx scripts/verificar-catalogo.ts",
+    "revision:visual": "node scripts/revision-visual.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
@@ -48,6 +49,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.20.5",
@@ -57,6 +59,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
+    "playwright": "^1.66.0",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",

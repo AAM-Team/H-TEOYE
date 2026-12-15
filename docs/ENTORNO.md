@@ -52,6 +52,21 @@ npm run db:local:stop     # detener
 
 Después de reiniciar el equipo hay que volver a ejecutar `npm run db:local`. Todo queda en `.local/`, que Git ignora.
 
+## Revisión visual y de accesibilidad
+
+Playwright y axe-core están como dependencias de desarrollo. El navegador se descarga una vez, en el usuario
+(`~/.cache/ms-playwright`, sin permisos de administrador):
+
+```bash
+npx playwright install chromium
+npm run build && npm start                       # en otra terminal
+npm run revision:visual                          # o: -- --sitio http://localhost:3005 --estricto
+```
+
+Revisa 23 páginas (16 públicas y 7 del panel, con la cuenta demo de coordinación si existe `SEED_PASSWORD`) en
+móvil (390 × 844) y escritorio (1280 × 800): reglas WCAG 2.1 A y AA de axe, desplazamiento horizontal, errores
+de consola y respuestas 4xx/5xx. Deja las capturas y `reporte.json` en `.local/capturas/` (ignorado por Git).
+
 ## Línea base (antes de cambiar código, rama `main` en `2305702`)
 
 | Comando | Resultado |
