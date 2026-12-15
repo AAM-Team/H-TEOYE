@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { CerroDeLaCampana } from "@/components/inicio/cerro";
 import { EncuestaDemo } from "@/components/inicio/encuesta-demo";
 import { Indicador, LeyendaEscala, formatearPorcentaje } from "@/components/resultados/graficas";
-import { RankingDependencias } from "@/components/resultados/ranking";
+import { ListaSinMuestra, RankingDependencias } from "@/components/resultados/ranking";
 import { obtenerResumenGeneral } from "@/lib/consultas/publicas";
-import { resumenPorDependencia } from "@/lib/consultas/resultados";
+import { MIN_MUESTRA, resumenPorDependencia } from "@/lib/consultas/resultados";
 import { formatearEntero, formatearPromedio } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 const PASOS = [
   {
     titulo: "Elige tu trámite",
-    texto: "Cinco dependencias y 25 trámites del catálogo oficial. Sin cuenta, sin registro.",
+    texto: "Todos los trámites del Portal de Trámites del Ayuntamiento. Sin cuenta, sin registro.",
   },
   {
     titulo: "Califica cinco aspectos",
@@ -55,7 +55,7 @@ export default async function InicioPage() {
             </h1>
             <p style={retraso(140)} className="entrada mt-6 max-w-xl text-lg leading-relaxed text-white/70">
               El folio de tu trámite, cinco preguntas y cinco estrellas. Cada respuesta alimenta un tablero
-              público que compara a las cinco dependencias participantes.
+              público que compara a las dependencias municipales.
             </p>
             <div style={retraso(210)} className="entrada mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="rounded-full">
@@ -103,7 +103,7 @@ export default async function InicioPage() {
         </div>
       </section>
 
-      {/* Resultados: mapa de calor de las cinco dependencias */}
+      {/* Resultados: ranking de las dependencias con evaluaciones suficientes */}
       <section aria-labelledby="titulo-mapa" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
@@ -128,7 +128,7 @@ export default async function InicioPage() {
 
         <div className="mt-8">
           <RankingDependencias
-            filas={dependencias.map((d) => ({
+            filas={dependencias.filter((d) => d.total >= MIN_MUESTRA).map((d) => ({
               clave: d.slug,
               slug: d.slug,
               nombre: d.nombreCorto,
@@ -137,6 +137,10 @@ export default async function InicioPage() {
               promedios: d.promedios,
               satisfechos: d.satisfechos,
             }))}
+          />
+          <ListaSinMuestra
+            sustantivo={["dependencia", "dependencias"]}
+            filas={dependencias.filter((d) => d.total < MIN_MUESTRA).map((d) => ({ clave: d.slug, nombre: d.nombreCorto, total: d.total, href: `/resultados/${d.slug}` }))}
           />
         </div>
 

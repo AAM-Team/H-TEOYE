@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EncabezadoTablero } from "@/components/resultados/encabezado-tablero";
 import { BarrasFrecuencia, Distribucion, LeyendaEscala, Panel } from "@/components/resultados/graficas";
-import { RankingDependencias } from "@/components/resultados/ranking";
+import { ListaSinMuestra, RankingDependencias } from "@/components/resultados/ranking";
 import { Tendencia } from "@/components/resultados/tendencia";
 import { PanelDatosAbiertos } from "@/components/resultados/panel-datos-abiertos";
 import {
@@ -15,6 +15,7 @@ import {
   resumenPorDependencia,
   resumenPorTramite,
 } from "@/lib/consultas/resultados";
+import { resolverAliasDependencia } from "@/lib/catalogo/resolver";
 import { formatearEntero } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,12 @@ export async function generateMetadata({ params }: PageProps<"/resultados/[slug]
 export default async function ResultadosDependenciaPage({ params }: PageProps<"/resultados/[slug]">) {
   const { slug } = await params;
   const dep = await obtenerDependenciaPorSlug(slug);
-  if (!dep) notFound();
+  if (!dep) {
+    // Slug anterior o alternativo: redirección permanente al vigente.
+    const vigente = await resolverAliasDependencia(slug);
+    if (vigente) permanentRedirect(`/resultados/${vigente}`);
+    notFound();
+  }
 
   const [dependencias, detalle, municipio, tramites] = await Promise.all([
     resumenPorDependencia(),
@@ -56,7 +62,11 @@ export default async function ResultadosDependenciaPage({ params }: PageProps<"/
         >
           <RankingDependencias
             compacto
-            filas={tramites.map((t) => ({ clave: t.id, nombre: t.nombre, total: t.total, promedios: t.promedios }))}
+            filas={tramites.filter((t) => t.total >= MIN_MUESTRA).map((t) => ({ clave: t.id, nombre: t.nombre, total: t.total, promedios: t.promedios }))}
+          />
+          <ListaSinMuestra
+            sustantivo={["trámite", "trámites"]}
+            filas={tramites.filter((t) => t.total < MIN_MUESTRA).map((t) => ({ clave: t.id, nombre: t.nombre, total: t.total }))}
           />
         </Panel>
 

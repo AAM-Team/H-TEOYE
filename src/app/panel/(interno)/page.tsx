@@ -104,7 +104,7 @@ export default async function TableroPanel({ searchParams }: PageProps<"/panel">
   const [resumen, lista, detalle, dependencias, tramites] = await Promise.all([
     resumenPanel(filtro),
     prioridades(filtro, esAdmin ? 4 : 3),
-    obtenerDetalle(filtro.dependenciaId),
+    obtenerDetalle(filtro.dependenciaId, { publico: false }),
     esAdmin ? resumenPorDependencia() : Promise.resolve([]),
     !esAdmin && usuario.dependenciaId ? resumenPorTramite(usuario.dependenciaId) : Promise.resolve([]),
   ]);
@@ -145,7 +145,7 @@ export default async function TableroPanel({ searchParams }: PageProps<"/panel">
           <p className="text-sm text-muted-foreground first-letter:uppercase">{fecha.format(new Date())}</p>
           <h1 className="mt-1 text-4xl font-semibold text-navy">Hola, {usuario.nombre.split(" ")[0]}.</h1>
           <span className="mt-2 inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-ink">
-            {esAdmin ? "Las cinco dependencias" : usuario.dependencia?.nombre}
+            {esAdmin ? "Todas las dependencias" : usuario.dependencia?.nombre}
           </span>
         </div>
         <Button asChild className="rounded-full">

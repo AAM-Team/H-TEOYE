@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EncabezadoTablero } from "@/components/resultados/encabezado-tablero";
 import { BarrasFrecuencia, Distribucion, LeyendaEscala, Panel } from "@/components/resultados/graficas";
-import { RankingDependencias } from "@/components/resultados/ranking";
+import { ListaSinMuestra, RankingDependencias } from "@/components/resultados/ranking";
 import { Tendencia } from "@/components/resultados/tendencia";
 import { PanelDatosAbiertos } from "@/components/resultados/panel-datos-abiertos";
 import { MIN_MUESTRA, obtenerDetalle, resumenPorDependencia } from "@/lib/consultas/resultados";
@@ -13,18 +13,20 @@ import { formatearEntero } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Resultados",
-  description: "Tablero público con la calificación ciudadana de los trámites de cinco dependencias de Hermosillo.",
+  description: "Tablero público con la calificación ciudadana de los trámites municipales de Hermosillo.",
 };
 
 export default async function ResultadosPage() {
   const [dependencias, detalle] = await Promise.all([resumenPorDependencia(), obtenerDetalle()]);
-  const ordenadas = [...dependencias].sort((a, b) => (b.promedios.satisfaccion ?? -1) - (a.promedios.satisfaccion ?? -1));
+  const conMuestra = dependencias.filter((d) => d.total >= MIN_MUESTRA);
+  const sinMuestra = dependencias.filter((d) => d.total < MIN_MUESTRA);
+  const ordenadas = [...conMuestra].sort((a, b) => (b.promedios.satisfaccion ?? -1) - (a.promedios.satisfaccion ?? -1));
 
   return (
     <>
       <EncabezadoTablero
         titulo="Cómo atiende Hermosillo, según quien hizo el trámite."
-        descripcion="Promedios de las evaluaciones ciudadanas en cinco dependencias municipales. Se actualiza con cada encuesta enviada."
+        descripcion="Promedios de las evaluaciones ciudadanas de los trámites municipales. Se actualiza con cada encuesta enviada."
         opciones={dependencias}
         activo={null}
         detalle={detalle}
@@ -37,7 +39,7 @@ export default async function ResultadosPage() {
           accion={<LeyendaEscala />}
         >
           <RankingDependencias
-            filas={dependencias.map((d) => ({
+            filas={conMuestra.map((d) => ({
               clave: d.slug,
               slug: d.slug,
               nombre: d.nombre,
@@ -46,6 +48,10 @@ export default async function ResultadosPage() {
               promedios: d.promedios,
               satisfechos: d.satisfechos,
             }))}
+          />
+          <ListaSinMuestra
+            sustantivo={["dependencia", "dependencias"]}
+            filas={sinMuestra.map((d) => ({ clave: d.slug, nombre: d.nombre, total: d.total, href: `/resultados/${d.slug}` }))}
           />
         </Panel>
 

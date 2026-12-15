@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { DIMENSIONES, PROBLEMAS, type ClaveDimension } from "@/lib/constantes";
+import { DIMENSIONES, MIN_MUESTRA, PROBLEMAS, type ClaveDimension } from "@/lib/constantes";
 
 /**
  * Consultas del tablero público de resultados.
@@ -9,7 +9,7 @@ import { DIMENSIONES, PROBLEMAS, type ClaveDimension } from "@/lib/constantes";
  * ni comentarios sin moderar. Un grupo con menos de MIN_MUESTRA evaluaciones se
  * muestra como «muestra insuficiente» para no exponer respuestas casi individuales.
  */
-export const MIN_MUESTRA = 5;
+export { MIN_MUESTRA };
 const MESES_TENDENCIA = 6;
 
 export type Promedios = Record<ClaveDimension, number | null>;
@@ -35,7 +35,7 @@ function satisfechosDe(d: Distribucion) {
   return total ? (d[3] + d[4]) / total : null;
 }
 
-/** Resumen de las cinco dependencias, siempre completo para poder compararlas entre sí. */
+/** Resumen de todas las dependencias activas, siempre completo para poder compararlas entre sí. */
 export async function resumenPorDependencia(): Promise<ResumenDependencia[]> {
   const [dependencias, promedios, distribucion] = await Promise.all([
     prisma.dependencia.findMany({
@@ -99,8 +99,11 @@ const ETIQUETA_CANAL: Record<string, string> = {
 
 const formatoMes = new Intl.DateTimeFormat("es-MX", { month: "short", timeZone: "UTC" });
 
-/** Indicadores detallados de todo el municipio o de una sola dependencia. */
-export async function obtenerDetalle(dependenciaId?: string): Promise<Detalle> {
+/**
+ * Indicadores detallados de todo el municipio o de una sola dependencia.
+ * `publico: false` sólo para el panel institucional, que puede ver desgloses de grupos pequeños.
+ */
+export async function obtenerDetalle(dependenciaId?: string, { publico = true } = {}): Promise<Detalle> {
   const where: Prisma.EvaluacionWhereInput = dependenciaId ? { dependenciaId } : {};
   const filtroSql = dependenciaId ? Prisma.sql`AND "dependenciaId" = ${dependenciaId}` : Prisma.empty;
 
@@ -174,19 +177,23 @@ export async function obtenerDetalle(dependenciaId?: string): Promise<Detalle> {
     }))
     .sort((a, b) => b.total - a.total);
 
+  // Con menos de MIN_MUESTRA evaluaciones no se publica ningún desglose: con una o dos respuestas,
+  // la distribución, los problemas o el canal revelarían lo que contestó una persona. El panel
+  // institucional (publico: false) sí ve los desgloses, como antes; los promedios siguen ocultos.
   const suficiente = total >= MIN_MUESTRA;
+  const desglose = suficiente || !publico;
   return {
     total,
     totalDemo,
     promedios: suficiente ? { ...vacio(), ...agregado._avg } : vacio(),
-    distribucion: dist,
+    distribucion: desglose ? dist : [0, 0, 0, 0, 0],
     satisfechos: suficiente ? satisfechosDe(dist) : null,
     tendencia: puntos,
-    problemas: listaProblemas,
-    respondieronProblemas,
+    problemas: desglose ? listaProblemas : [],
+    respondieronProblemas: desglose ? respondieronProblemas : 0,
     pagoIndebido: respondieronPago >= MIN_MUESTRA ? si / respondieronPago : null,
-    respondieronPago,
-    canales: listaCanales,
+    respondieronPago: desglose ? respondieronPago : 0,
+    canales: desglose ? listaCanales : [],
   };
 }
 

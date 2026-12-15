@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Star } from "lucide-react";
 import { IconoDependencia } from "@/components/portal/icono-dependencia";
-import { DIMENSIONES, type ClaveDimension } from "@/lib/constantes";
+import { DIMENSIONES, MIN_MUESTRA, type ClaveDimension } from "@/lib/constantes";
 import { colorCalificacion, veredicto } from "@/lib/escala";
 import { cn, conteo, formatearPromedio } from "@/lib/utils";
 
@@ -112,7 +112,7 @@ export function RankingDependencias({ filas, compacto = false }: { filas: FilaRa
                 </span>
                 <span className="mt-1.5 block text-sm text-muted-foreground">
                   {s == null ? (
-                    `${conteo(f.total, "evaluación", "evaluaciones")}: aún no alcanza el mínimo para publicarse.`
+                    `Aún no hay suficientes evaluaciones (${f.total} de ${MIN_MUESTRA} necesarias).`
                   ) : (
                     <>
                       {f.satisfechos != null && (
@@ -169,5 +169,39 @@ export function RankingDependencias({ filas, compacto = false }: { filas: FilaRa
         );
       })}
     </ol>
+  );
+}
+
+/**
+ * Grupos que todavía no alcanzan MIN_MUESTRA evaluaciones: se listan aparte, sin promedios, para que
+ * el ranking sólo compare grupos con datos suficientes. Usa <details>, así que funciona sin JavaScript.
+ */
+export function ListaSinMuestra({ filas, sustantivo }: { filas: Pick<FilaRanking, "clave" | "nombre" | "total" | "href">[]; sustantivo: [string, string] }) {
+  if (!filas.length) return null;
+  return (
+    <details className="group mt-4 rounded-2xl border border-dashed border-border bg-background/60 p-4 text-sm">
+      <summary className="cursor-pointer font-semibold text-navy outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        Aún no hay suficientes evaluaciones en {conteo(filas.length, sustantivo[0], sustantivo[1])}
+      </summary>
+      <p className="mt-2 text-muted-foreground">
+        Se publican con {MIN_MUESTRA} evaluaciones o más, para no exponer respuestas individuales.
+      </p>
+      <ul className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+        {filas.map((f) => (
+          <li key={f.clave} className="flex justify-between gap-3">
+            {f.href ? (
+              <Link href={f.href} className="text-navy underline-offset-4 hover:underline">
+                {f.nombre}
+              </Link>
+            ) : (
+              <span className="text-navy">{f.nombre}</span>
+            )}
+            <span className="tabular shrink-0 text-muted-foreground">
+              {f.total} de {MIN_MUESTRA}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

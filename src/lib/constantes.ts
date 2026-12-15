@@ -1,3 +1,9 @@
+/**
+ * Mínimo de evaluaciones para publicar un promedio o un desglose. Un grupo más chico se muestra como
+ * «Aún no hay suficientes evaluaciones» para no exponer respuestas casi individuales.
+ */
+export const MIN_MUESTRA = 5;
+
 export const ESCALA_ESTRELLAS = [
   { valor: 1, etiqueta: "Muy malo" },
   { valor: 2, etiqueta: "Malo" },
