@@ -2,6 +2,7 @@ import "server-only";
 import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 import { alcance, type UsuarioSesion } from "@/lib/auth/sesion";
+import { rutaEvaluacion } from "@/lib/catalogo/reglas";
 
 /** Sitio publicado; los QR impresos siempre deben llevar aquí, nunca a una computadora local. */
 const SITIO_PUBLICADO = "https://h-teoye.vercel.app";
@@ -30,9 +31,7 @@ export function urlLegible(url: string) {
  * no el id interno, que cambia entre la base local y la de producción.
  */
 export function urlEvaluacion(base: string, tramite: { id: string; clave: string | null }) {
-  return tramite.clave
-    ? `${base}/evaluar/clave/${encodeURIComponent(tramite.clave)}`
-    : `${base}/evaluar/${encodeURIComponent(tramite.id)}`;
+  return tramite.clave ? `${base}${rutaEvaluacion(tramite.clave)}` : `${base}/evaluar/${encodeURIComponent(tramite.id)}`;
 }
 
 const OPCIONES = { errorCorrectionLevel: "M" as const, margin: 2, color: { dark: "#06262b", light: "#ffffff" } };

@@ -1,0 +1,29 @@
+import { resolverTramitePorClave } from "@/lib/catalogo/resolver";
+import { rutaEvaluacion } from "@/lib/catalogo/reglas";
+
+/**
+ * Enlace estable a la encuesta de un trámite por su clave del catálogo (p. ej. /evaluar/clave/HMO-00061).
+ * Lo usan los códigos QR, el asistente y las fichas, que no conocen los identificadores internos.
+ *
+ * - Clave HMO vigente → 307 a /evaluar/<id> (el id interno puede cambiar entre bases de datos).
+ * - Clave anterior (p. ej. «agua-tarifa-social», en QR ya impresos) → 308 a /evaluar/clave/<HMO>.
+ * - Clave desconocida → 307 a una página que lo explica y ofrece buscar el trámite.
+ *
+ * Es un manejador de ruta y no una página para responder con códigos HTTP reales: en una página,
+ * redirect() dentro del streaming sólo inserta una etiqueta <meta> y responde 200.
+ */
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request, ctx: RouteContext<"/evaluar/clave/[clave]">) {
+  const { clave } = await ctx.params;
+  const t = await resolverTramitePorClave(clave);
+  const destino = !t
+    ? `/evaluar/no-encontrado?clave=${encodeURIComponent(clave.slice(0, 80))}`
+    : t.esAlias
+      ? rutaEvaluacion(t.clave)
+      : `/evaluar/${encodeURIComponent(t.id)}`;
+  return new Response(null, {
+    status: t?.esAlias ? 308 : 307,
+    headers: { location: new URL(destino, req.url).toString(), "cache-control": "no-store" },
+  });
+}
