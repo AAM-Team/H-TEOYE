@@ -19,7 +19,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: "/panel/comentarios", etiqueta: "Comentarios", contador: pendientes },
     { href: "/panel/acciones", etiqueta: "Acciones de mejora" },
     { href: "/panel/qr", etiqueta: "Códigos QR" },
-    ...(usuario.rol === "ADMINISTRADOR" ? [{ href: "/panel/bitacora", etiqueta: "Bitácora" }] : []),
+    ...(usuario.rol === "ADMINISTRADOR"
+      ? [
+          { href: "/panel/asistente", etiqueta: "Asistente Sol" },
+          { href: "/panel/bitacora", etiqueta: "Bitácora" },
+        ]
+      : []),
   ];
   const iniciales = usuario.nombre
     .split(" ")
