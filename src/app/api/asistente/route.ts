@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { recuperar } from "@/lib/asistente/conocimiento";
+import { contarSinRespuesta } from "@/lib/asistente/contadores";
 import { TIPO_NDJSON, type Evento } from "@/lib/asistente/eventos";
 import { proveedorActivo } from "@/lib/asistente/llm";
 import { responder } from "@/lib/asistente/responder";
+import { consejoDeTramite } from "@/lib/consultas/consejos";
 import { consumirCupoCompartido } from "@/lib/limite-compartido";
 import { ipCliente } from "@/lib/red/ip-cliente";
 import { mismoOrigen } from "@/lib/red/origen";
@@ -19,6 +21,7 @@ import { mismoOrigen } from "@/lib/red/origen";
  *     para proteger la cuota y el costo de la IA. La IP sale de src/lib/red/ip-cliente.ts.
  *  6. Se ocultan datos personales antes de enviarlos a la IA (responder.ts).
  *  7. Instrucciones contra inyección de prompt, verificación de cifras y tiempo máximo de respuesta.
+ *  8. Las consultas sin respuesta se cuentan de forma anónima (src/lib/asistente/contadores.ts): modo y clave, sin texto.
  * Sin clave de IA el asistente sigue respondiendo desde las fichas oficiales.
  * Los errores nunca exponen detalles internos.
  */
@@ -128,7 +131,13 @@ export async function POST(req: Request) {
     });
   }
 
-  const eventos = responder(datos.data, { proveedor: proveedorActivo(), recuperar, senal: req.signal, tiempoMaximoMs: TIEMPO_MAXIMO_MS });
+  const eventos = responder(datos.data, {
+    proveedor: proveedorActivo(),
+    recuperar,
+    senal: req.signal,
+    tiempoMaximoMs: TIEMPO_MAXIMO_MS,
+    consejo: consejoDeTramite,
+  });
   const codificador = new TextEncoder();
   const linea = (e: Evento) => codificador.encode(JSON.stringify(e) + "\n");
   const flujo = new ReadableStream<Uint8Array>({
@@ -136,7 +145,11 @@ export async function POST(req: Request) {
       try {
         const { value, done } = await eventos.next();
         if (done) controlador.close();
-        else controlador.enqueue(linea(value));
+        else {
+          // Consulta sin respuesta: contador anónimo (modo + lo que más se parecía), sin el texto de la pregunta.
+          if (value.t === "meta") void contarSinRespuesta(value.modo, value.sospechado);
+          controlador.enqueue(linea(value));
+        }
       } catch (e) {
         console.error("[asistente]", (e as Error).message);
         controlador.enqueue(linea({ t: "error", mensaje: "No pude responder en este momento. Intenta de nuevo en un momento." }));

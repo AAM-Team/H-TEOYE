@@ -282,3 +282,29 @@ model FaltanteCatalogo {
   @@id([claveTramite, campo, dia])
   @@index([dia])
 }
+
+/// «¿Te sirvió?» del asistente: contador anónimo por modo de respuesta, trámite citado ('' si no hubo) y día.
+model ValoracionAsistente {
+  /// directa · ia · respaldo · aclaracion · denuncia · evaluar · sin_resultados · fuera_de_ambito …
+  modo         String
+  claveTramite String   @default("")
+  util         Boolean
+  dia          DateTime @db.Date
+  conteo       Int      @default(1)
+
+  @@id([modo, claveTramite, util, dia])
+  @@index([dia])
+}
+
+/// Consultas que Sol no pudo responder: contador anónimo, sin texto de la pregunta.
+model ConsultaSinRespuesta {
+  /// sin_resultados · fuera_de_ambito
+  modo       String
+  /// Clave del trámite que más se parecía, «externo:<id>» o ''.
+  sospechado String   @default("")
+  dia        DateTime @db.Date
+  conteo     Int      @default(1)
+
+  @@id([modo, sospechado, dia])
+  @@index([dia])
+}
