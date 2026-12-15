@@ -1,118 +1,39 @@
 import "server-only";
-import base from "./tramites-hermosillo.json";
 import indiceEmbeddings from "./embeddings-tramites.json";
-import { DEPENDENCIAS } from "@/lib/catalogo/dependencias";
-import { rutaEvaluacion } from "@/lib/catalogo/reglas";
-import { DIMENSIONES, MODELO_EMBEDDINGS, calcularEmbeddings, geminiConfigurado } from "./gemini";
+import { TRAMITES, type Tramite } from "./catalogo";
+import { buscarBM25 } from "./busqueda";
+import type { LlmProvider } from "./llm/tipos";
 
 /**
- * Base de conocimiento del asistente (RAG) sobre el Portal de Trámites de Hermosillo.
- *
- * Recuperación híbrida:
- *  1. BM25 léxico (sin red, siempre disponible).
- *  2. Similitud semántica con embeddings de Gemini: los de los trámites están precalculados en
- *     embeddings-tramites.json; en cada consulta sólo se calcula el de la pregunta.
- * Ambas listas se combinan con Reciprocal Rank Fusion. Si los embeddings fallan,
- * el asistente sigue funcionando sólo con BM25.
+ * Recuperación híbrida (RAG) sobre el Portal de Trámites de Hermosillo:
+ *  1. BM25 léxico (src/lib/asistente/busqueda.ts, sin red, siempre disponible).
+ *  2. Similitud semántica con los embeddings del proveedor: los de los trámites están precalculados en
+ *     embeddings-tramites.json (npm run asistente:indexar); en cada consulta sólo se calcula el de la pregunta.
+ * Ambas listas se combinan con Reciprocal Rank Fusion. Si los embeddings fallan, se usa sólo BM25.
  */
 
-export type Tramite = (typeof base.tramites)[number];
+const archivo = indiceEmbeddings as { modelo: string; dimensiones: number; vectores: Record<string, string> };
 
-export const FUENTE_TRAMITES = base._fuente;
-export const FECHA_EXTRACCION = base._extraido;
-export const URL_DENUNCIAS = "https://denuncias.hermosillo.gob.mx/";
-export const URL_HDIGITAL = "https://hdigital.hermosillo.gob.mx/";
-
-const TRAMITES: Tramite[] = base.tramites;
-
-/* ---------- Evaluación en H-TEOYE ---------- */
-
-/** Nombre de la dependencia en el portal oficial → slug de H-TEOYE. Todos los trámites se pueden evaluar. */
-const DEPENDENCIA_A_SLUG = new Map(DEPENDENCIAS.map((d) => [d.portal, d.slug]));
-
-/* ---------- Normalización y BM25 ---------- */
-
-const VACIAS = new Set(
-  "a al algo algun alguna como con cual cuales cuando de del el ella ellos en entre era es esa ese eso esta este esto fue ha hay la las le les lo los mas me mi mis muy no nos o para pero por que quien se sea si sin sobre son su sus te tiene tu tus un una uno unos y ya yo quiero necesito puedo hacer donde cuanto cuesta tramite tramites como saber informacion favor hola".split(
-    " ",
-  ),
-);
-
-function raiz(p: string) {
-  if (p.length > 5 && p.endsWith("es")) return p.slice(0, -2);
-  if (p.length > 4 && p.endsWith("s")) return p.slice(0, -1);
-  return p;
-}
-
-export function tokenizar(texto: string): string[] {
-  return texto
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .split(/[^a-z0-9ñ]+/)
-    .filter((p) => p.length > 1 && !VACIAS.has(p))
-    .map(raiz);
-}
-
-function textoIndexable(t: Tramite) {
-  // El nombre y la dependencia pesan más: se repiten.
-  return [t.nombre, t.nombre, t.nombre, t.dependencia, t.dependencia, t.sector, t.modalidad, t.objetivo, t.aplicaA, t.requisitos.slice(0, 1500), t.documentoObtenido].join(" ");
-}
-
-const K1 = 1.4;
-const B = 0.75;
-
-const indice = (() => {
-  const docs = TRAMITES.map((t) => {
-    const tokens = tokenizar(textoIndexable(t));
-    const frec = new Map<string, number>();
-    for (const tk of tokens) frec.set(tk, (frec.get(tk) ?? 0) + 1);
-    return { frec, largo: tokens.length };
-  });
-  const df = new Map<string, number>();
-  for (const d of docs) for (const tk of d.frec.keys()) df.set(tk, (df.get(tk) ?? 0) + 1);
-  const promedio = docs.reduce((s, d) => s + d.largo, 0) / docs.length;
-  return { docs, df, promedio, n: docs.length };
-})();
-
-export function buscarBM25(consulta: string, limite = 10) {
-  const terminos = [...new Set(tokenizar(consulta))];
-  const puntajes = indice.docs.map((d, i) => {
-    let s = 0;
-    for (const t of terminos) {
-      const f = d.frec.get(t);
-      if (!f) continue;
-      const df = indice.df.get(t) ?? 0;
-      const idf = Math.log(1 + (indice.n - df + 0.5) / (df + 0.5));
-      s += idf * ((f * (K1 + 1)) / (f + K1 * (1 - B + (B * d.largo) / indice.promedio)));
-    }
-    return { i, s };
-  });
-  return puntajes
-    .filter((p) => p.s > 0)
-    .sort((a, b) => b.s - a.s)
-    .slice(0, limite);
-}
-
-/* ---------- Embeddings precalculados (scripts/indexar-tramites.mjs) ---------- */
-
-const vectores: (Int8Array | null)[] | null = (() => {
-  // Importado de forma estática para que Vercel lo incluya en la función del servidor.
-  const archivo = indiceEmbeddings as { modelo: string; dimensiones: number; vectores: Record<string, string> };
-  if (archivo.modelo !== MODELO_EMBEDDINGS || archivo.dimensiones !== DIMENSIONES) return null;
+function vectoresPara(proveedor: LlmProvider) {
+  const e = proveedor.embeddings;
+  if (!e || archivo.modelo !== e.modelo || archivo.dimensiones !== e.dimensiones) return null;
   return TRAMITES.map((t) => {
     const b64 = archivo.vectores[t.clave];
     return b64 ? new Int8Array(Buffer.from(b64, "base64")) : null;
   });
-})();
+}
+
+const cache = new Map<string, (Int8Array | null)[] | null>();
 
 /** Tras un 429 de cuota se deja de pedir embeddings un rato y se usa sólo BM25. */
 let pausaSemanticaHasta = 0;
 
-async function buscarSemantico(consulta: string, limite = 10) {
-  if (!vectores || !geminiConfigurado() || Date.now() < pausaSemanticaHasta) return [];
+async function buscarSemantico(consulta: string, proveedor: LlmProvider, limite = 10) {
+  if (!cache.has(proveedor.nombre)) cache.set(proveedor.nombre, vectoresPara(proveedor));
+  const vectores = cache.get(proveedor.nombre);
+  if (!vectores || !proveedor.configurado() || !proveedor.embeddings || Date.now() < pausaSemanticaHasta) return [];
   try {
-    const [q] = await calcularEmbeddings([consulta], "RETRIEVAL_QUERY");
+    const [q] = await proveedor.embeddings.calcular([consulta], "consulta");
     return vectores
       .map((v, i) => {
         if (!v) return { i, s: -1 };
@@ -135,10 +56,8 @@ async function buscarSemantico(consulta: string, limite = 10) {
   }
 }
 
-/* ---------- Recuperación híbrida ---------- */
-
-export async function recuperar(consulta: string, limite = 6): Promise<Tramite[]> {
-  const [lexico, semantico] = await Promise.all([Promise.resolve(buscarBM25(consulta, 12)), buscarSemantico(consulta, 12)]);
+export async function recuperar(consulta: string, proveedor: LlmProvider, limite = 5): Promise<Tramite[]> {
+  const [lexico, semantico] = await Promise.all([Promise.resolve(buscarBM25(consulta, 12)), buscarSemantico(consulta, proveedor, 12)]);
   const RRF = 60;
   const total = new Map<number, number>();
   lexico.forEach((r, rango) => total.set(r.i, (total.get(r.i) ?? 0) + 1 / (RRF + rango)));
@@ -148,40 +67,3 @@ export async function recuperar(consulta: string, limite = 6): Promise<Tramite[]
     .slice(0, limite)
     .map(([i]) => TRAMITES[i]);
 }
-
-/** Ficha de un trámite en texto, lista para el contexto del modelo. */
-export function fichaTramite(t: Tramite) {
-  const slug = DEPENDENCIA_A_SLUG.get(t.dependencia);
-  const lineas = [
-    `### ${t.nombre} (${t.clave})`,
-    `Dependencia: ${t.dependencia}`,
-    `Sector: ${t.sector} · Modalidad: ${t.modalidad}`,
-    t.objetivo && `Descripción: ${t.objetivo}`,
-    t.aplicaA && `A quién aplica: ${t.aplicaA}`,
-    t.requisitos && `Requisitos:\n${t.requisitos.slice(0, 1800)}${t.requisitos.length > 1800 ? "\n[…lista completa en el portal]" : ""}`,
-    t.documentos && `Datos y documentos adicionales: ${t.documentos.slice(0, 600)}`,
-    `Costo: ${t.costo || "No especificado"}`,
-    t.plazo && `Plazo de respuesta: ${t.plazo.slice(0, 300)}`,
-    t.vigencia && `Vigencia: ${t.vigencia}`,
-    t.documentoObtenido && `Documento que obtienes: ${t.documentoObtenido}`,
-    t.horario && `Horario: ${t.horario}`,
-    t.domicilio && `Domicilio: ${t.domicilio}`,
-    t.telefono && `Teléfono: ${t.telefono}`,
-    t.correo && `Correo: ${t.correo}`,
-    t.enlaceEnLinea && `Hacerlo en línea: ${t.enlaceEnLinea}`,
-    `Evaluar este trámite en H-TEOYE: ${rutaEvaluacion(t.clave)}`,
-    slug && `Evaluar otro trámite de esta dependencia: /dependencias/${slug}`,
-  ];
-  return lineas.filter(Boolean).join("\n");
-}
-
-export const RESUMEN_DEPENDENCIAS = (() => {
-  const conteo = new Map<string, number>();
-  for (const t of TRAMITES) conteo.set(t.dependencia, (conteo.get(t.dependencia) ?? 0) + 1);
-  return [...conteo.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([d, n]) => `${d} (${n})`)
-    .join("; ");
-})();
-
-export const TOTAL_TRAMITES = TRAMITES.length;
