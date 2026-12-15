@@ -11,8 +11,10 @@ import { obtenerTramiteParaEvaluar } from "@/lib/consultas/publicas";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Evaluar trámite" };
 
-export default async function EvaluarPage({ params }: PageProps<"/evaluar/[tramiteId]">) {
+export default async function EvaluarPage({ params, searchParams }: PageProps<"/evaluar/[tramiteId]">) {
   const { tramiteId } = await params;
+  // Desde el asistente, tras contar un cobro indebido: la pregunta del pago no oficial llega marcada (se puede cambiar).
+  const pagoInicial = (await searchParams).pago === "si" ? "si" : undefined;
   const tramite = await obtenerTramiteParaEvaluar(tramiteId);
   if (!tramite) notFound();
 
@@ -55,7 +57,7 @@ export default async function EvaluarPage({ params }: PageProps<"/evaluar/[trami
         </div>
       </EncabezadoPagina>
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-        <FormularioEncuesta tramiteId={tramite.id} modalidad={tramite.modalidad} />
+        <FormularioEncuesta tramiteId={tramite.id} modalidad={tramite.modalidad} pagoInicial={pagoInicial} />
       </div>
     </>
   );

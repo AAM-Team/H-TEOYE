@@ -14,14 +14,17 @@ import { rutaEvaluacion } from "@/lib/catalogo/reglas";
  */
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, ctx: RouteContext<"/evaluar/clave/[clave]">) {
+export async function GET(req: Request, ctx: RouteContext<"/evaluar/clave/[clave]">) {
   const { clave } = await ctx.params;
   const t = await resolverTramitePorClave(clave);
+  // «?pago=si» (enlace del asistente tras un cobro indebido) se conserva para dejar marcada esa pregunta. Cualquier
+  // otro parámetro se descarta.
+  const pago = new URL(req.url).searchParams.get("pago") === "si" ? "?pago=si" : "";
   const destino = !t
     ? `/evaluar/no-encontrado?clave=${encodeURIComponent(clave.slice(0, 80))}`
     : t.esAlias
-      ? rutaEvaluacion(t.clave)
-      : `/evaluar/${encodeURIComponent(t.id)}`;
+      ? `${rutaEvaluacion(t.clave)}${pago}`
+      : `/evaluar/${encodeURIComponent(t.id)}${pago}`;
   return new Response(null, {
     status: t?.esAlias ? 308 : 307,
     // Ruta relativa: detrás de un proxy, req.url puede ser la dirección interna (http) del servidor.

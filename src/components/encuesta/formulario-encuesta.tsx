@@ -104,7 +104,7 @@ function Seccion({
 /** Modalidad oficial del trámite → modalidad sugerida en la encuesta (la persona puede cambiarla). */
 const CANAL_SUGERIDO: Record<string, ClaveCanal> = { VENTANILLA: "PRESENCIAL", EN_LINEA: "EN_LINEA" };
 
-export function FormularioEncuesta({ tramiteId, modalidad }: { tramiteId: string; modalidad?: string | null }) {
+export function FormularioEncuesta({ tramiteId, modalidad, pagoInicial }: { tramiteId: string; modalidad?: string | null; pagoInicial?: "si" }) {
   const [estado, accion, enviando] = useActionState(enviarEvaluacion, estadoInicial);
   const [calificaciones, setCalificaciones] = useState<Record<ClaveDimension, number | null>>(
     () => Object.fromEntries(DIMENSIONES.map((d) => [d.clave, null])) as Record<ClaveDimension, number | null>,
@@ -112,7 +112,7 @@ export function FormularioEncuesta({ tramiteId, modalidad }: { tramiteId: string
   const [canal, setCanalElegido] = useState<ClaveCanal | "">((modalidad && CANAL_SUGERIDO[modalidad]) || "");
   const [problemas, setProblemas] = useState<string[]>([]);
   const [problemaOtro, setProblemaOtro] = useState("");
-  const [pago, setPago] = useState<string>("");
+  const [pago, setPago] = useState<string>(pagoInicial ?? "");
   const [comentario, setComentario] = useState("");
   const [acepta, setAcepta] = useState(false);
   const [folio, setFolio] = useState("");
