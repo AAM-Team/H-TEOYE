@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Manual: los PR que abre el workflow «Catálogo del portal» con GITHUB_TOKEN no disparan este workflow.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,18 +44,18 @@ jobs:
       - run: npm ci
       - name: Migraciones
         run: npx prisma migrate deploy
-      - name: Catálogo completo (dos veces: la segunda no debe cambiar nada)
+      - name: "Catálogo completo (dos veces: la segunda no debe cambiar nada)"
         run: |
           npm run db:catalogo
           npm run db:catalogo | tee importacion.txt
           grep -q "0 creados · 0 asignados a su clave HMO · 0 actualizados" importacion.txt
-      - name: Verificar catálogo (196/196)
+      - name: Verificar catálogo (todas las claves HMO)
         run: npm run verificar:catalogo
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      - name: Rutas de evaluación en el sitio compilado (196 claves HMO + claves anteriores)
+      - name: Rutas de evaluación en el sitio compilado (claves HMO + claves anteriores)
         run: |
           npm start -- --port 3000 > servidor.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done

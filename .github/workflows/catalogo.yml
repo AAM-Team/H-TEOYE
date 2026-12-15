@@ -1,0 +1,109 @@
+# Actualización diaria del catálogo de trámites desde el Portal de Trámites del Ayuntamiento.
+#
+# Extrae el catálogo, lo compara con el del repositorio y, si cambió, abre (o actualiza) un pull request con el
+# resumen de trámites nuevos, desaparecidos y modificados. Nunca publica nada por sí mismo: alguien revisa el PR.
+#
+# Requisitos (ver docs/CATALOGO.md, «Actualización automática»):
+#  - Settings → Actions → General → Workflow permissions: activar «Allow GitHub Actions to create and approve pull
+#    requests». Sin eso, el paso que abre el PR falla con «GitHub Actions is not permitted to create or approve pull
+#    requests».
+#  - Secreto opcional GEMINI_API_KEY: si existe, se recalculan los embeddings de la búsqueda semántica cuando hay
+#    cambios. Si no, el PR lo indica y hay que ejecutar `npm run asistente:indexar` a mano.
+#  - Los PR que abre GITHUB_TOKEN NO disparan otros workflows (tampoco CI). Para correr CI sobre el PR: «Run workflow»
+#    en CI eligiendo la rama catalogo/actualizacion, o cerrar y volver a abrir el PR.
+name: Catálogo del portal
+
+on:
+  schedule:
+    # 05:17 en Hermosillo (UTC-7, sin horario de verano). Minuto no redondo para no coincidir con la hora pico de Actions.
+    - cron: "17 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: catalogo
+  cancel-in-progress: false
+
+env:
+  RAMA: catalogo/actualizacion
+  CATALOGO: src/lib/asistente/tramites-hermosillo.json
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Extraer el catálogo del portal
+        run: |
+          cp "$CATALOGO" "$RUNNER_TEMP/anterior.json"
+          npm run asistente:extraer
+
+      - name: Comparar con el catálogo del repositorio
+        id: comparar
+        run: node scripts/diferencias-catalogo.mjs "$RUNNER_TEMP/anterior.json" "$CATALOGO" --resumen "$RUNNER_TEMP/resumen.md"
+
+      - name: "Sin cambios: descartar la nueva fecha de extracción"
+        if: steps.comparar.outputs.cambios != 'true'
+        run: git checkout -- "$CATALOGO"
+
+      - name: Recalcular embeddings
+        id: indexar
+        if: steps.comparar.outputs.cambios == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "indexado=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Sin el secreto GEMINI_API_KEY: los embeddings no se recalcularon."
+          else
+            npm run asistente:indexar
+            echo "indexado=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Abrir o actualizar el pull request
+        if: steps.comparar.outputs.cambios == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INDEXADO: ${{ steps.indexar.outputs.indexado }}
+        run: |
+          fecha=$(date -u +%F)
+          {
+            echo "Actualización automática del catálogo desde https://tramites.hermosillo.gob.mx/ ($fecha)."
+            echo
+            cat "$RUNNER_TEMP/resumen.md"
+            echo
+            echo "### Antes de fusionar"
+            echo
+            if [ "$INDEXADO" = "true" ]; then
+              echo "- [x] Embeddings recalculados."
+            else
+              echo "- [ ] Ejecutar \`npm run asistente:indexar\` (no hay secreto GEMINI_API_KEY en el repositorio)."
+            fi
+            echo "- [ ] Correr CI en esta rama (Actions → CI → Run workflow): este PR no la dispara solo."
+            echo "- [ ] Revisar los trámites que ya no aparecen: sus evaluaciones se conservan, pero su ficha dejará de mostrarse."
+            echo "- [ ] Después de fusionar, ejecutar \`npm run db:catalogo\` en producción."
+          } > "$RUNNER_TEMP/cuerpo.md"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$RAMA"
+          git add "$CATALOGO" src/lib/asistente/embeddings-tramites.json
+          git commit -m "chore(catalogo): actualización del portal del $fecha"
+          git push --force origin "$RAMA"
+
+          if gh pr view "$RAMA" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$RAMA" --title "Catálogo: actualización del portal ($fecha)" --body-file "$RUNNER_TEMP/cuerpo.md"
+          else
+            gh pr create --head "$RAMA" --base "${{ github.event.repository.default_branch }}" \
+              --title "Catálogo: actualización del portal ($fecha)" --body-file "$RUNNER_TEMP/cuerpo.md"
+          fi
