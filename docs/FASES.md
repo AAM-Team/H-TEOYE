@@ -57,7 +57,7 @@ orden intercambiado, renombre y reemplazo de un trámite: comportamiento correct
 - Tableros: el ranking sólo compara grupos con 5 evaluaciones o más; los demás se listan aparte con
   «Aún no hay suficientes evaluaciones». En público, un grupo chico tampoco publica su desglose.
 - Filtros `?tramite=` y `?dependencia=` con alias en datos abiertos, CSV y panel.
-- Datos demo sólo para los 25 originales. `npm run verificar:catalogo` y CI en GitHub Actions.
+- Datos demo (después ampliados a los 197 trámites, ver «Despliegue en AWS Amplify»). `npm run verificar:catalogo` y CI en GitHub Actions.
 
 **Verificación:** migración sobre la base con 607 evaluaciones demo: 171 creados, 25 asignados a su clave HMO,
 mismos 25 ids internos con sus mismas evaluaciones; segunda ejecución sin cambios. Base vacía: 196 creados.
@@ -128,3 +128,7 @@ checklist en el dispositivo (sin conexión con service worker); proveedor de Ama
 ## Despliegue en AWS Amplify ✅
 Sitio y base de datos PostgreSQL administrada en AWS Amplify Gen 3 (`amplify.jsonc`, `migrations/` generada desde
 Prisma, conexión por `@aws-amplifygen3/db-js`, RLS en todas las tablas). Se quitaron Vercel, pnpm y archivos sin uso.
+Datos de referencia (catálogo) como migración idempotente; `seed.sql` demostrativo sólo para `preview` (197 trámites,
+2 815 evaluaciones, 49 acciones de mejora de ejemplo con una cuenta de marcador sin acceso); `seed-cuentas.sql` local
+fuera de Git; índices de llaves foráneas tras el lint; `IP_CABECERA_CONFIABLE=cloudfront-viewer-address` (Amplify no
+envía `x-real-ip`). Procedimiento en `docs/DESPLIEGUE-AMPLIFY.md`.

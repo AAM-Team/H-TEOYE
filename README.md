@@ -69,7 +69,7 @@ docs/               Documentación técnica (ver abajo)
 amplify.jsonc       Configuración de AWS Amplify
 ```
 
-Documentación: [arquitectura](docs/ARQUITECTURA.md) · [asistente Sol](docs/ASISTENTE.md) ·
+Documentación: [despliegue en Amplify](docs/DESPLIEGUE-AMPLIFY.md) · [arquitectura](docs/ARQUITECTURA.md) · [asistente Sol](docs/ASISTENTE.md) ·
 [catálogo](docs/CATALOGO.md) · [corpus legal](docs/CORPUS-LEGAL.md) · [laboratorio y examen](docs/LABORATORIO.md) ·
 [entorno local](docs/ENTORNO.md) · [bitácora de fases](docs/FASES.md) · [contexto y fuentes](docs/CONTEXTO.md).
 
@@ -114,7 +114,7 @@ En local van en `.env` (y los secretos en `.env.local`); **nunca se suben a Git*
 | `SEED_PASSWORD` | Para cuentas demo | Contraseña de las cuentas del panel que crea `npm run db:seed` |
 | `SEED_DEMO` | No | `"false"` para no generar evaluaciones demostrativas |
 | `SITIO_URL` | No | Dominio de los códigos QR (por omisión, `https://h-teoye.amplify.app`) |
-| `IP_CABECERA_CONFIABLE` | Según la plataforma | De dónde se lee la IP para los límites de uso: `x-real-ip` (por omisión), `x-forwarded-for:N`, otra cabecera o `ninguna`. `IP_DIAGNOSTICO=1` escribe en el registro qué cabeceras llegan (sin valores) para elegirla |
+| `IP_CABECERA_CONFIABLE` | Según la plataforma | De dónde se lee la IP para los límites de uso: `x-real-ip` (por omisión), `x-forwarded-for:N`, otra cabecera o `ninguna`. **En Amplify: `cloudfront-viewer-address`.** `IP_DIAGNOSTICO=1` escribe en el registro qué cabeceras llegan (sin valores) para elegirla |
 | `ASISTENTE_VOZ`, `ASISTENTE_ARCHIVOS` | No | Encendidos por omisión; `"0"` los apaga. `ASISTENTE_ARCHIVOS_MB` fija el tamaño máximo (5) |
 | `ASISTENTE_PROVEEDOR` | No | `gemini` (por omisión), `bedrock` (preparado, con `ASISTENTE_BEDROCK_MODELO` y `AWS_REGION`) o `simulado` |
 | `ASISTENTE_LIMITE_DIARIO` | No | Respuestas del asistente por día en todo el sitio (1500) |
@@ -131,6 +131,7 @@ En local van en `.env` (y los secretos en `.env.local`); **nunca se suben a Git*
 | `npm run db:local` · `db:local:stop` | Inicia o detiene el PostgreSQL integrado |
 | `npm run db:deploy` · `db:migrate` · `db:seed` · `db:reset` · `db:studio` | Migraciones de Prisma (local), datos iniciales, reinicio (borra la base local) y explorador |
 | `npm run db:amplify` | Genera `migrations/` para Amplify desde `prisma/migrations` |
+| `npm run db:seed-sql` · `db:cuentas-sql` | Genera `seed.sql` (datos demostrativos para preview) y, con contraseñas por variable de entorno, `seed-cuentas.sql` (fuera de Git) |
 | `npm run db:catalogo` · `verificar:catalogo` | Importa el catálogo a la base (idempotente) y comprueba que los 197 trámites se pueden evaluar |
 | `npm run asistente:extraer` · `asistente:indexar` | Descarga el catálogo del portal oficial y recalcula los embeddings |
 | `npm run verificar:corpus-legal` | Comprueba los documentos legales oficiales y lista las normas sin copia oficial |
@@ -160,17 +161,15 @@ aws amplifygen3 deploy -e production
 - Cada despliegue **aplica `migrations/` antes de compilar**. Si cambias `prisma/schema.prisma`: crea la migración
   con `npm run db:migrate`, genera la copia para Amplify con `npm run db:amplify` y despliega. Nunca edites una
   migración ya desplegada.
-- Cada entorno (`preview`, `production`) tiene **su propia base de datos**. Para cargar el catálogo y las cuentas
-  en una base recién creada, ejecuta los scripts desde tu computadora con las variables de conexión de ese entorno
-  (las da `aws amplifygen3 branch get --env <entorno> --output json`, en `Backend.DatabaseConnection`):
-
-  ```bash
-  export AMPLIFY_BACKEND_BRANCH_ARN=<arn-de-la-rama> AMPLIFY_DATABASE_HOST=<host> AMPLIFY_DATABASE_PORT=<puerto> AMPLIFY_DATABASE_NAME=<base>
-  npm run db:seed          # catálogo, cuentas (con SEED_PASSWORD) y, si SEED_DEMO no es "false", evaluaciones demo
-  npm run db:catalogo      # sólo el catálogo (por ejemplo, después de una actualización)
-  ```
+- Cada entorno (`preview`, `production`) tiene **su propia base de datos**. El catálogo (dependencias, trámites y
+  alias) llega con una migración en cada despliegue. Los datos demostrativos (`seed.sql`) **no** los carga el
+  despliegue: se cargan a mano **sólo en `preview`** con
+  `aws amplifygen3 backend seed --env preview --file seed.sql` (necesita `psql` 16 o Docker). Nunca en producción.
+- **`IP_CABECERA_CONFIABLE=cloudfront-viewer-address` es obligatoria en Amplify** (no envía `x-real-ip`).
+- Procedimiento completo, verificación con consultas, cuentas del panel y producción:
+  [`docs/DESPLIEGUE-AMPLIFY.md`](docs/DESPLIEGUE-AMPLIFY.md).
 - Estado y registros: `aws amplifygen3 app get --app h-teoye`, `aws amplifygen3 deployment list` y
-  `aws amplifygen3 logs`. Consola: Amplify en la región `us-east-2`.
+  `aws amplifygen3 logs get`. Consola: Amplify en la región `us-east-2`.
 
 **Docker** (servidor propio): `docker compose up -d --build` levanta PostgreSQL y la app en
 <http://localhost:3000>; aplica las migraciones y el seed con `DATABASE_URL` apuntando al puerto 5433.

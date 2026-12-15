@@ -104,10 +104,12 @@ contadas en la dependencia original (`Evaluacion.dependenciaId` es histórico a 
 
 ## Datos demostrativos
 
-`npm run db:seed` sólo genera evaluaciones ficticias (`esDemo = true`) para los 25 trámites originales. Los otros
-171 empiezan sin evaluaciones; los tableros muestran «Aún no hay suficientes evaluaciones» hasta que un grupo
-llega a 5 (`MIN_MUESTRA`). En el portal público, un grupo con menos de 5 evaluaciones tampoco publica su
-distribución de estrellas, problemas ni canales.
+`npm run db:seed` (base local) y `seed.sql` (AWS Amplify, sólo `preview`) generan evaluaciones y acciones de mejora
+ficticias (`esDemo = true`, folios `DEMO-…`) para **los 197 trámites y las 21 dependencias**, con el mismo generador
+determinista (`prisma/demo/`). Cerca de 1 de cada 8 trámites recibe menos de 5 a propósito: los tableros muestran
+«Aún no hay suficientes evaluaciones» hasta que un grupo llega a 5 (`MIN_MUESTRA`), y en el portal público un grupo
+con menos de 5 evaluaciones tampoco publica su distribución de estrellas, problemas ni canales. Ver
+[`DESPLIEGUE-AMPLIFY.md`](DESPLIEGUE-AMPLIFY.md).
 
 ## Actualización automática
 `.github/workflows/catalogo.yml` corre todos los días a las 05:17 de Hermosillo (y a mano con «Run workflow»):
