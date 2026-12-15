@@ -77,3 +77,21 @@ Ver `docs/ASISTENTE.md`.
 - Extractor: guarda el fundamento jurídico y de cobro, y un enlace oficial comprobado por trámite. Extracción
   del 2026-12-15: 197 trámites (nuevo: HMO-00547, H Bus), 192 con fundamento, 128 con fundamento de cobro.
 
+## Experiencia · Bloque B — Página de inicio ✅
+
+Diagnóstico con `npm run revision:inicio` (320 a 1920 px, 360×640, 1366×768, Fast 3G con CPU 4× más lenta y sin
+JavaScript). Capturas en `.local/capturas/inicio/{antes,despues}/` (no se guardan en Git).
+
+| Problema (antes) | Causa | Corrección |
+|---|---|---|
+| CLS 0.41 a 0.48 en escritorio | `(portal)/loading.tsx` pintaba «Cargando página…» y luego el contenido movía el pie | Se quitó el `loading.tsx` del portal: la página llega completa en el HTML |
+| Sin JavaScript sólo se veía «Cargando página…» | El contenido llegaba en plantillas de streaming que necesitan JavaScript | Igual que arriba |
+| LCP 2.7 s en móvil lento | El título (elemento LCP) tenía animación de entrada | El título se pinta sin animación |
+| La encuesta de prueba ocupaba media pantalla | Mostraba 21 dependencias | Sólo las que tienen resultados publicados (máx. 6) |
+| El botón del asistente tapaba «Evaluar un trámite» (360×640) y la tarjeta de prueba (1366×768) | Botón fijo de 80 px sobre el contenido | Botón de 64 px en móvil, espacio reservado junto a los botones y a la tarjeta, y en el pie |
+| Título de 48 a 72 px fijo | Tamaños por salto | `clamp()` y `text-wrap: balance` |
+| iPhone con muesca | Sin `viewport-fit=cover` | `viewportFit: "cover"` y `env(safe-area-inset-*)` en el botón y el pie |
+
+Después: sin scroll horizontal de 320 a 1920 px, sin recortes, título y botón principal visibles sin scroll en
+360×640 y 1366×768, CLS ≤ 0.03, LCP 1.7 s en móvil con red lenta, contenido visible sin JavaScript.
+
