@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
-import { CircleHelp, ClipboardCheck, ExternalLink, FileText, Landmark, Megaphone, Mic, Paperclip, SendHorizontal, Square, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { CircleHelp, ClipboardCheck, ExternalLink, FileText, Landmark, ListChecks, Megaphone, Mic, Paperclip, SendHorizontal, Square, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Faltante, RespuestaAsistente } from "./flujo";
 import { LeerEnVoz } from "./leer-en-voz";
@@ -459,6 +459,12 @@ function TarjetaFuentes({ fuentes }: { fuentes: RespuestaAsistente["fuentes"] })
             </a>
             <Link href={fuente.evaluar} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-teal-ink px-3 font-semibold text-white hover:bg-navy">
               <ClipboardCheck className="size-3" aria-hidden="true" /> Evaluar este trámite
+            </Link>
+            <Link
+              href={`/mis-tramites?agregar=${encodeURIComponent(fuente.clave)}`}
+              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 font-semibold text-teal-ink hover:border-teal"
+            >
+              <ListChecks className="size-3" aria-hidden="true" /> Guardar en Mis trámites
             </Link>
           </div>
           {fuente.fundamento && (

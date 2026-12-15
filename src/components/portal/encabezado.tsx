@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils";
 const ENLACES = [
   { href: "/resultados", etiqueta: "Resultados" },
   { href: "/acciones", etiqueta: "Mejoras" },
+  { href: "/mis-tramites", etiqueta: "Mis trámites" },
   { href: "/metodologia", etiqueta: "Metodología" },
-  { href: "/privacidad", etiqueta: "Privacidad" },
 ] as const;
 
 function estaActivo(ruta: string, href: string) {

@@ -30,7 +30,8 @@
     "asistente:carga": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/carga.ts",
     "revision:inicio": "node scripts/revision-inicio.mjs",
     "revision:asistente": "node scripts/revision-asistente.mjs",
-    "revision:voz-archivos": "node scripts/revision-voz-archivos.mjs"
+    "revision:voz-archivos": "node scripts/revision-voz-archivos.mjs",
+    "revision:mis-tramites": "node scripts/revision-mis-tramites.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1190.0",

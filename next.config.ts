@@ -50,6 +50,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // El service worker nunca se cachea: así cada visita recibe la versión vigente (ver public/sw.js).
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        ],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

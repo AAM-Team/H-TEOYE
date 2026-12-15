@@ -30,6 +30,7 @@ export function Pie() {
           <ul className="mt-3 space-y-1 text-sm text-white/70">
             <li><Link className="-mx-1 inline-block rounded px-1 py-1 transition-colors hover:text-white focus-visible:text-white" href="/dependencias">Evaluar un trámite</Link></li>
             <li><Link className="-mx-1 inline-block rounded px-1 py-1 transition-colors hover:text-white focus-visible:text-white" href="/resultados">Resultados por dependencia</Link></li>
+            <li><Link className="-mx-1 inline-block rounded px-1 py-1 transition-colors hover:text-white focus-visible:text-white" href="/mis-tramites">Mis trámites</Link></li>
             <li><Link className="-mx-1 inline-block rounded px-1 py-1 transition-colors hover:text-white focus-visible:text-white" href="/">Inicio</Link></li>
           </ul>
         </div>

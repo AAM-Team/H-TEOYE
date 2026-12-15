@@ -52,16 +52,23 @@ export function agruparRequisitos(texto: string): Requisito[] {
   return lista;
 }
 
+/** Un requisito en una viñeta: «- 1 original: Identificación oficial (del solicitante)». */
+function textoRequisito(r: Requisito) {
+  const cuantos = r.cantidad && r.tipo ? `${r.cantidad} ${r.tipo === "copia" ? (r.cantidad > 1 ? "copias" : "copia") : r.cantidad > 1 ? "originales" : "original"}: ` : "";
+  // Sólo cambia la primera letra: el resto ya viene en tipo oración y con las siglas (INE, INM) en mayúsculas.
+  const primera = (x: string, mayuscula: boolean) => (/^[A-ZÁÉÍÓÚÑ]{2,}\b/.test(x) ? x : (mayuscula ? x.charAt(0).toLocaleUpperCase("es-MX") : x.charAt(0).toLocaleLowerCase("es-MX")) + x.slice(1));
+  return `- ${cuantos}${primera(r.documento, !cuantos)}${r.detalle ? ` (${primera(r.detalle.replace(/[.:]$/, ""), false)})` : ""}`;
+}
+
+/** Todos los requisitos en renglones legibles, sin viñeta (para «Mis trámites»). */
+export function requisitosLegibles(t: Tramite): string[] {
+  return agruparRequisitos(t.requisitos).map((r) => textoRequisito(r).replace(/^- /, ""));
+}
+
 /** Lista de requisitos: una viñeta por requisito (máximo 12; el resto, en el enlace oficial). */
 function listaRequisitos(t: Tramite) {
   const lista = agruparRequisitos(t.requisitos);
-  const texto = (r: Requisito) => {
-    const cuantos = r.cantidad && r.tipo ? `${r.cantidad} ${r.tipo === "copia" ? (r.cantidad > 1 ? "copias" : "copia") : r.cantidad > 1 ? "originales" : "original"}: ` : "";
-    // Sólo cambia la primera letra: el resto ya viene en tipo oración y con las siglas (INE, INM) en mayúsculas.
-    const primera = (x: string, mayuscula: boolean) => (/^[A-ZÁÉÍÓÚÑ]{2,}\b/.test(x) ? x : (mayuscula ? x.charAt(0).toLocaleUpperCase("es-MX") : x.charAt(0).toLocaleLowerCase("es-MX")) + x.slice(1));
-    return `- ${cuantos}${primera(r.documento, !cuantos)}${r.detalle ? ` (${primera(r.detalle.replace(/[.:]$/, ""), false)})` : ""}`;
-  };
-  const visibles = lista.slice(0, 12).map(texto);
+  const visibles = lista.slice(0, 12).map(textoRequisito);
   if (lista.length > 12) visibles.push(`- …y ${lista.length - 12} más en la ficha oficial.`);
   return visibles.join("\n");
 }

@@ -2,6 +2,7 @@ import { AsistenteFlotante } from "@/components/asistente/asistente-flotante";
 import { ProveedorConversacion } from "@/components/asistente/proveedor-conversacion";
 import { Encabezado } from "@/components/portal/encabezado";
 import { Pie } from "@/components/portal/pie";
+import { RegistrarServiceWorker } from "@/components/portal/registrar-sw";
 
 // Las páginas del portal muestran indicadores que deben reflejar cada evaluación al instante.
 export const dynamic = "force-dynamic";
@@ -16,12 +17,19 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       >
         Saltar al contenido
       </a>
-      <Encabezado />
+      <div className="print:hidden">
+        <Encabezado />
+      </div>
       <main id="contenido" className="flex-1">
         {children}
       </main>
-      <Pie />
-      <AsistenteFlotante />
+      <div className="print:hidden">
+        <Pie />
+      </div>
+      <div className="print:hidden">
+        <AsistenteFlotante />
+      </div>
+      <RegistrarServiceWorker />
     </ProveedorConversacion>
   );
 }
