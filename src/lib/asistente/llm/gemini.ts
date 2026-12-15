@@ -1,8 +1,9 @@
 import "server-only";
+import type { LlmProvider, MensajeChat } from "./tipos";
 
 /**
- * Cliente mínimo de la API de Gemini (REST) para el asistente.
- * La clave se lee de GEMINI_API_KEY (en .env.local, nunca en el repositorio).
+ * Proveedor de IA con la API de Gemini (REST). Implementa LlmProvider (./tipos.ts).
+ * La clave se lee de GEMINI_API_KEY (en .env.local o en las variables del servidor, nunca en el repositorio).
  */
 const BASE = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -71,19 +72,30 @@ function encabezados() {
   return { "content-type": "application/json", "x-goog-api-key": clave };
 }
 
-export type MensajeGemini = { role: "user" | "model"; parts: { text: string }[] };
+type MensajeGemini = { role: "user" | "model"; parts: { text: string }[] };
 
 /** Genera la respuesta en streaming y devuelve un ReadableStream de texto plano. */
-export async function generarEnStreaming(opciones: {
+async function generarEnStreaming(opciones: {
   sistema: string;
-  mensajes: MensajeGemini[];
+  mensajes: MensajeChat[];
   senal?: AbortSignal;
-}): Promise<ReadableStream<Uint8Array>> {
+  json?: boolean;
+  temperatura?: number;
+}): Promise<ReadableStream<string>> {
+  const contenidos: MensajeGemini[] = opciones.mensajes.map((m) => ({
+    role: m.rol === "usuario" ? "user" : "model",
+    parts: [{ text: m.texto }],
+  }));
   const cuerpo = (modelo: string) =>
     JSON.stringify({
       systemInstruction: { parts: [{ text: opciones.sistema }] },
-      contents: opciones.mensajes,
-      generationConfig: { temperature: 0.3, maxOutputTokens: MAX_TOKENS_RESPUESTA, ...ajusteRazonamiento(modelo) },
+      contents: contenidos,
+      generationConfig: {
+        temperature: opciones.temperatura ?? 0.3,
+        maxOutputTokens: MAX_TOKENS_RESPUESTA,
+        ...(opciones.json && { responseMimeType: "application/json" }),
+        ...ajusteRazonamiento(modelo),
+      },
     });
 
   type Resultado = { modelo: string; respuesta?: Response; falla?: string; reintentar?: boolean; definitivo?: boolean };
@@ -175,7 +187,6 @@ export async function generarEnStreaming(opciones: {
   if (fallas.length) console.info(`[asistente] respondió ${ganador!.modelo} tras: ${fallas.join(", ")}`);
 
   const lector = r.body.pipeThrough(new TextDecoderStream()).getReader();
-  const codificador = new TextEncoder();
   let pendiente = "";
   let cortada = false;
 
@@ -201,7 +212,7 @@ export async function generarEnStreaming(opciones: {
     }
   }
 
-  return new ReadableStream<Uint8Array>({
+  return new ReadableStream<string>({
     async pull(controlador) {
       while (true) {
         const { value, done } = await lector.read();
@@ -210,8 +221,8 @@ export async function generarEnStreaming(opciones: {
           // con él se perdía el final de la respuesta (las palabras «cortadas»).
           const final = pendiente.trim() ? textoDeEvento(pendiente) : "";
           pendiente = "";
-          if (final) controlador.enqueue(codificador.encode(final));
-          if (cortada) controlador.enqueue(codificador.encode(AVISO_RESPUESTA_CORTADA));
+          if (final) controlador.enqueue(final);
+          if (cortada) controlador.enqueue(AVISO_RESPUESTA_CORTADA);
           controlador.close();
           return;
         }
@@ -220,7 +231,7 @@ export async function generarEnStreaming(opciones: {
         pendiente = eventos.pop() ?? "";
         const texto = eventos.map(textoDeEvento).join("");
         if (texto) {
-          controlador.enqueue(codificador.encode(texto));
+          controlador.enqueue(texto);
           return;
         }
       }
@@ -232,7 +243,7 @@ export async function generarEnStreaming(opciones: {
 }
 
 /** Calcula embeddings normalizados por lotes (máximo 100 textos por petición). */
-export async function calcularEmbeddings(
+async function calcularEmbeddings(
   textos: string[],
   tarea: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY",
 ): Promise<number[][]> {
@@ -262,3 +273,14 @@ export async function calcularEmbeddings(
   }
   return resultado;
 }
+
+export const proveedorGemini: LlmProvider = {
+  nombre: "gemini",
+  configurado: geminiConfigurado,
+  generarTexto: generarEnStreaming,
+  embeddings: {
+    modelo: MODELO_EMBEDDINGS,
+    dimensiones: DIMENSIONES,
+    calcular: (textos, tarea) => calcularEmbeddings(textos, tarea === "documento" ? "RETRIEVAL_DOCUMENT" : "RETRIEVAL_QUERY"),
+  },
+};
