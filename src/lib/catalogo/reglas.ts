@@ -50,10 +50,10 @@ export function slugificar(texto: string) {
 }
 
 /** Siglas que se conservan en mayúsculas. */
-const SIGLAS = new Set(["DIF", "DRO", "DAP", "CADI", "CMCOP", "CURP", "RFC", "INE", "IMSS", "SAT", "HDIGITAL", "UMA", "VUMAV"]);
+const SIGLAS = new Set(["DIF", "DRO", "DAP", "CADI", "CMCOP", "CURP", "RFC", "INE", "IMSS", "SAT", "CFE", "HDIGITAL", "UMA", "UMAS", "VUMA", "VUMAV", "VSM"]);
 /** Nombres propios que llevan mayúscula inicial. */
 const PROPIOS = new Map(
-  ["Hermosillo", "Sonora", "Ayuntamiento", "Minitas", "Galilea", "México"].map((p) => [normalizarTexto(p), p]),
+  ["Hermosillo", "Sonora", "Ayuntamiento", "Minitas", "Galilea", "México", "Bus"].map((p) => [normalizarTexto(p), p]),
 );
 /**
  * Correcciones ortográficas de los nombres del portal (acentos que faltan, una errata y un acento de más),
@@ -73,6 +73,7 @@ export const ORTOGRAFIA: Readonly<Record<string, string>> = {
   dia: "día",
   dias: "días",
   dictamen: "dictamen", // el portal escribe «DICTÁMEN» en un trámite
+  inscripcion: "inscripción",
   integracion: "integración",
   intervencion: "intervención",
   manifestacion: "manifestación",
@@ -81,6 +82,7 @@ export const ORTOGRAFIA: Readonly<Record<string, string>> = {
   publica: "pública",
   publico: "público",
   publicos: "públicos",
+  reinscripcion: "reinscripción",
   renovacion: "renovación",
   revision: "revisión",
   tarjeton: "tarjetón",
@@ -111,11 +113,11 @@ export function nombreLegible(oficial: string) {
     .replace(/(\d)\s?M2\b/gi, "$1 m²")
     .replace(/(\d)M\b/gi, "$1 m");
   let primera = true;
-  return texto.replace(/\p{L}+/gu, (palabra, posicion: number) => {
+  return texto.replace(/\p{L}+/gu, (palabra) => {
     let resultado: string;
     if (SIGLAS.has(palabra.toUpperCase())) resultado = palabra.toUpperCase();
-    // «H. Ayuntamiento»: la abreviatura de «Honorable» se conserva.
-    else if (palabra.toUpperCase() === "H" && texto[posicion + 1] === ".") resultado = "H";
+    // «H» sola nunca es una palabra en español: «H. Ayuntamiento» (Honorable) o «H Bus» (nombre del programa).
+    else if (palabra.toUpperCase() === "H") resultado = "H";
     else {
       const propio = PROPIOS.get(normalizarTexto(palabra));
       const minuscula = conOrtografia(palabra.toLocaleLowerCase("es-MX"));
@@ -172,4 +174,17 @@ export function coincideBusqueda(consulta: string, ...campos: (string | null | u
 /** Ruta de la encuesta de un trámite por su clave estable (igual en todas las bases de datos). */
 export function rutaEvaluacion(clave: string) {
   return `/evaluar/clave/${encodeURIComponent(clave)}`;
+}
+
+/**
+ * Texto largo del portal (requisitos, horarios, costos) en tipo oración, línea por línea, con la misma
+ * ortografía y siglas que los nombres. No cambia cifras ni palabras.
+ */
+export function textoLegible(oficial: string) {
+  return oficial
+    .split(/\r?\n/)
+    .map((linea) => linea.trim())
+    .filter(Boolean)
+    .map((linea) => (/[a-záéíóúñ]/.test(linea) ? linea : nombreLegible(linea) + (linea.endsWith(".") ? "." : "")))
+    .join("\n");
 }

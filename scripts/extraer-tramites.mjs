@@ -125,6 +125,13 @@ function costoTexto(c) {
   return [c.Costo && `$${c.Costo}`, c.CostoVSM && `${c.CostoVSM} VSM`, c.ComplementoCosto].filter(Boolean).join(" · ");
 }
 
+/** Frases de búsqueda a probar, de la más específica a la más general. */
+function busquedasCandidatas(nombre) {
+  const palabras = nombre.split(/\s+/).filter(Boolean);
+  const largas = [...palabras].filter((p) => p.length > 5).sort((a, b) => b.length - a.length);
+  return [...new Set([nombre, palabras.slice(0, 3).join(" "), palabras.slice(0, 2).join(" "), ...largas.slice(0, 3)])].filter(Boolean);
+}
+
 async function main() {
   const tramites = [];
   const vistos = new Set();
@@ -171,6 +178,8 @@ async function main() {
         aplicaA: limpiar(det.aplicaA ?? c.AplicaA),
         requisitos: limpiar(det.requisitos ?? ""),
         documentos: limpiar(det.documentos ?? ""),
+        fundamento: limpiar(det.fundamento ?? ""),
+        fundamentoCobro: limpiar(det.fundamentoCobro ?? ""),
         costo: limpiar(det.costo ?? "") || costoTexto(c),
         plazo: limpiar(det.plazo ?? c.ComplementoPlazo),
         vigencia: limpiar(det.vigencia ?? c.DescripcionVigencia),
@@ -185,6 +194,24 @@ async function main() {
     }
     console.log(`Página ${p}/${paginas}: ${tramites.length} trámites acumulados`);
   }
+
+  // Enlace oficial por trámite. El portal no tiene una URL propia por ficha (se abre con un POST), así que se
+  // guarda una búsqueda del portal que se comprobó que muestra el trámite. Se prueba el nombre completo y,
+  // si no aparece, frases más cortas; si ninguna funciona, queda la página principal del portal.
+  let verificados = 0;
+  for (const t of tramites) {
+    t.enlaceOficial = `${BASE}/`;
+    for (const frase of busquedasCandidatas(t.nombre)) {
+      await dormir(PAUSA_MS);
+      const html = await pedir(`${BASE}/?search=${encodeURIComponent(frase)}`).catch(() => "");
+      if (camposOcultos(html).some(([nombre, valor]) => nombre === "Clave" && limpiar(valor) === t.clave)) {
+        t.enlaceOficial = `${BASE}/?search=${encodeURIComponent(frase)}`;
+        verificados++;
+        break;
+      }
+    }
+  }
+  console.log(`Enlaces oficiales verificados: ${verificados}/${tramites.length}`);
 
   mkdirSync(dirname(SALIDA), { recursive: true });
   writeFileSync(

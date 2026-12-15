@@ -42,6 +42,7 @@ describe("nombreLegible", () => {
     ["REGISTRO INICIAL COMO DIRECTOR RESPONSABLE DE OBRA (DRO)", "Registro inicial como director responsable de obra (DRO)"],
     ["AUTORIZACIÓN DE RÉGIMEN EN PROPIEDAD EN CONDOMINIO.", "Autorización de régimen en propiedad en condominio"],
     ["AYU-DAR", "Ayu-dar"],
+    ["REINSCRIPCION/INSCRIPCION DE USUARIO H BUS", "Reinscripción/inscripción de usuario H Bus"],
   ])("%s", (oficial, esperado) => {
     expect(nombreLegible(oficial)).toBe(esperado);
   });
