@@ -132,3 +132,5 @@ Datos de referencia (catálogo) como migración idempotente; `seed.sql` demostra
 2 815 evaluaciones, 49 acciones de mejora de ejemplo con una cuenta de marcador sin acceso); `seed-cuentas.sql` local
 fuera de Git; índices de llaves foráneas tras el lint; `IP_CABECERA_CONFIABLE=cloudfront-viewer-address` (Amplify no
 envía `x-real-ip`). Procedimiento en `docs/DESPLIEGUE-AMPLIFY.md`.
+Producción desplegada el 2026-12-15 en https://h-teoye.amplify.app, con datos demostrativos y cuentas del panel por
+decisión del equipo (se quitan antes del uso real; ver `docs/DESPLIEGUE-AMPLIFY.md`).

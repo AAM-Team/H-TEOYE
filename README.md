@@ -5,7 +5,8 @@ y para consultarlos con un asistente que sólo usa información oficial. Nació 
 la Transparencia y Anticorrupción** del Ayuntamiento de Hermosillo (reto «Evaluación de la calidad en la atención
 ciudadana»).
 
-**Sitio:** <https://h-teoye.amplify.app> (AWS Amplify). Vista previa: la URL que imprime `aws amplifygen3 deploy`.
+**Sitio:** <https://h-teoye.amplify.app> (AWS Amplify, producción) · vista previa: <https://preview-3i5o--h-teoye.amplify.app>.
+Ambos tienen **datos demostrativos** marcados como tales.
 
 > H-TEOYE es un proyecto ciudadano independiente: no es un servicio oficial del Ayuntamiento. Las cifras pueden
 > incluir datos demostrativos, siempre marcados como tales. El logotipo del H. Ayuntamiento (`public/marca/`) se
@@ -163,8 +164,8 @@ aws amplifygen3 deploy -e production
   migración ya desplegada.
 - Cada entorno (`preview`, `production`) tiene **su propia base de datos**. El catálogo (dependencias, trámites y
   alias) llega con una migración en cada despliegue. Los datos demostrativos (`seed.sql`) **no** los carga el
-  despliegue: se cargan a mano **sólo en `preview`** con
-  `aws amplifygen3 backend seed --env preview --file seed.sql` (necesita `psql` 16 o Docker). Nunca en producción.
+  despliegue: se cargan a mano con `aws amplifygen3 backend seed --env <entorno> --file seed.sql` (necesita
+  `psql` 16 o Docker). Hoy están en preview y en producción; hay que quitarlos de producción antes del uso real.
 - **`IP_CABECERA_CONFIABLE=cloudfront-viewer-address` es obligatoria en Amplify** (no envía `x-real-ip`).
 - Procedimiento completo, verificación con consultas, cuentas del panel y producción:
   [`docs/DESPLIEGUE-AMPLIFY.md`](docs/DESPLIEGUE-AMPLIFY.md).

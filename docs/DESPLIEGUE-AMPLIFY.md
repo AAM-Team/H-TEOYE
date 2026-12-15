@@ -3,8 +3,10 @@
 H-TEOYE corre en **AWS Amplify Gen 3** (región `us-east-2`): el sitio y una base de datos PostgreSQL administrada.
 Cada entorno (`preview`, `production`) tiene **su propia base de datos**; ningún comando copia datos de uno a otro.
 
-> **Regla de oro:** los datos demostrativos (`seed.sql`) se cargan **sólo en `preview`**. Nunca se ejecutan en
-> `production`: ahí sólo van el catálogo (que llega por migración) y las evaluaciones reales de la ciudadanía.
+> **Estado actual (2026-12-15):** por decisión del equipo, `production` (<https://h-teoye.amplify.app>) también tiene
+> los datos demostrativos y las cuentas del panel, para mostrar todas las funciones. Todo lo demostrativo lleva
+> `esDemo = true` y el sitio lo marca. **Antes de recibir evaluaciones reales hay que quitarlo** (ver «Quitar los datos
+> demostrativos de producción») y cambiar las contraseñas de las cuentas.
 
 ## Qué llega a cada base y cómo
 
@@ -12,8 +14,8 @@ Cada entorno (`preview`, `production`) tiene **su propia base de datos**; ningú
 |---|---|---|---|---|
 | Tablas, índices y RLS | `migrations/` | En **cada despliegue** (automático) | Sí | Sí |
 | Dependencias, trámites y alias de claves anteriores (21 · 197 · 26) | Migración `datos_catalogo` | En cada despliegue | Sí | Sí |
-| Evaluaciones y acciones de mejora **demostrativas** | `seed.sql` | A mano, `backend seed` | **Sí** | **No** |
-| Cuentas del panel | `seed-cuentas.sql` (local, fuera de Git) | A mano, cuando tú lo decidas | Opcional | Con sus propias contraseñas, nunca las de demo |
+| Evaluaciones y acciones de mejora **demostrativas** | `seed.sql` | A mano, `backend seed` | Sí | Sí, por ahora (quitar antes del uso real) |
+| Cuentas del panel | `seed-cuentas.sql` (local, fuera de Git) | A mano, cuando se decida | Sí | Sí, por ahora (cambiar contraseñas) |
 
 Amplify **nunca ejecuta `seed.sql`** al desplegar (sólo aplica migraciones). Por eso lo que toda base necesita, como el
 catálogo, va en una migración, y lo que sólo es demostración va en el seed.
@@ -119,15 +121,31 @@ Resultado del 2026-12-15: **sin hallazgos de RLS** (activo en todas las tablas).
 
 ## Producción
 
-Sólo con tu confirmación explícita, después de revisar la vista previa:
+Desplegada el 2026-12-15 en <https://h-teoye.amplify.app>. Sus secretos `LIMITE_SAL` y `SALT_DISOCIACION` son
+distintos a los de `preview` (generados al azar); la clave de Gemini es la misma.
 
 ```bash
 printf %s "$GEMINI_API_KEY"   | aws amplifygen3 var set GEMINI_API_KEY --secret -e production
 printf %s "$LIMITE_SAL"       | aws amplifygen3 var set LIMITE_SAL --secret -e production
 printf %s "$SALT_DISOCIACION" | aws amplifygen3 var set SALT_DISOCIACION --secret -e production
 aws amplifygen3 var set IP_CABECERA_CONFIABLE cloudfront-viewer-address -e production
-aws amplifygen3 var set SITIO_URL https://<dominio-de-produccion> -e production   # para los códigos QR
 aws amplifygen3 deploy -e production
 ```
 
-No cargues `seed.sql` en producción. Usa valores de secretos distintos a los de `preview`.
+Antes de una migración riesgosa, respaldo: `aws amplifygen3 db dump --env production --output-file <fuera-del-repo>`.
+
+### Quitar los datos demostrativos de producción
+
+Cuando la plataforma vaya a recibir evaluaciones reales. Sólo borra filas con `esDemo = true` y la cuenta de marcador;
+no toca el catálogo ni evaluaciones reales.
+
+```bash
+aws amplifygen3 db query --env production 'delete from "Evaluacion" where "esDemo"'
+aws amplifygen3 db query --env production 'delete from "AccionMejora" where "esDemo"'
+aws amplifygen3 db query --env production 'delete from "Usuario" where email = '"'"'demo-sin-acceso@hteoye.example'"'"''
+```
+
+Las cuentas de demostración del panel se desactivan o se cambian sus contraseñas desde la base:
+genera un `seed-cuentas.sql` nuevo con otra contraseña, borra antes las cuentas (`delete from "Sesion"` de esos
+usuarios y luego `delete from "Usuario" where email like '%@hteoye.example'`) y vuelve a cargarlo, o crea cuentas
+reales con correos reales.
