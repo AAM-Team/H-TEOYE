@@ -43,6 +43,7 @@ Hermosillo, reto «Evaluación de la calidad en la atención ciudadana».
 | — | Folio obligatorio, encuesta por modalidad, rapidez, «Otro», códigos QR, asistente «Sol» | ✅ Lista |
 | — | Despliegue en Vercel + Neon (PostgreSQL) y contenedor Docker | ✅ Lista |
 | 0B | Catálogo único: los 196 trámites evaluables, claves HMO, alias de claves anteriores, buscador, CI | ✅ Lista |
+| S1 | Sol: respuestas directas sin IA, verificación de cifras, respaldo con ficha, fuente y fecha, datos faltantes, `/como-responde-sol` | ✅ Lista |
 | 5 | Catálogo editable desde el panel, pruebas E2E, accesibilidad, documentación final | Pendiente |
 
 Detalle técnico en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) y bitácora de fases en
@@ -96,13 +97,16 @@ Pon los valores en `.env` (o los secretos en `.env.local`). **Nunca subas estos 
 | Variable | Obligatoria | Para qué |
 |---|---|---|
 | `DATABASE_URL` | Sí | Conexión a PostgreSQL |
-| `GEMINI_API_KEY` | Para el asistente | Clave de la API de Gemini ([Google AI Studio](https://aistudio.google.com/apikey)). Sin ella el chat responde «no disponible» |
+| `GEMINI_API_KEY` | Para la IA del asistente | Clave de la API de Gemini ([Google AI Studio](https://aistudio.google.com/apikey)). Sin ella Sol responde desde las fichas oficiales, sin IA |
 | `LIMITE_SAL` | En producción | Sal secreta (≥ 16 caracteres) para los límites de uso. Genera una con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `SEED_PASSWORD` | Para cuentas demo | Contraseña de las cuentas de demostración del panel (`npm run db:seed`) |
 | `SEED_DEMO` | No | `"false"` para no generar evaluaciones demostrativas |
 | `GEMINI_MODEL` | No | Fuerza el primer modelo de chat que se intenta |
 | `ASISTENTE_LIMITE_DIARIO` | No | Respuestas del asistente por día en todo el sitio (por defecto 1500) |
 | `ASISTENTE_DESACTIVADO` | No | `"1"` apaga el asistente sin volver a desplegar |
+| `ASISTENTE_PROVEEDOR` | No | Proveedor de IA del asistente (por defecto `gemini`) |
+| `IP_CABECERA_CONFIABLE` | Fuera de Vercel | De dónde se lee la IP para los límites de uso: `x-real-ip` (por defecto), `x-forwarded-for:1` (un proxy de confianza, p. ej. AWS Amplify), otra cabecera o `ninguna`. Ver `docs/ASISTENTE.md` |
+| `ASISTENTE_ORIGENES_PERMITIDOS` | No | Orígenes extra (separados por comas) que pueden llamar a la API del asistente |
 | `SITIO_URL` | No | Dominio de los códigos QR (por defecto, el de producción en Vercel) |
 | `SALT_DISOCIACION` | Recomendada en producción | Sal para los identificadores anónimos de los datos abiertos |
 
@@ -223,9 +227,13 @@ Si el servidor rechaza el envío (por ejemplo, un folio repetido), el formulario
 
 Botón flotante (el sol, esquina inferior derecha) en todas las páginas del portal público. El asistente:
 
-- Responde sobre los **196 trámites** del [Portal de Trámites de Hermosillo](https://tramites.hermosillo.gob.mx/)
-  (requisitos, costo, plazos, horarios, contacto, enlace en línea) con **RAG**: búsqueda híbrida BM25 +
-  embeddings de Gemini, y respuesta generada con Gemini.
+- Responde sobre los **197 trámites** del [Portal de Trámites de Hermosillo](https://tramites.hermosillo.gob.mx/)
+  (requisitos, costo, plazos, horarios, contacto, enlace en línea). Las preguntas claras se responden **directo
+  desde la ficha oficial, sin IA**; las demás con **RAG** (BM25 + embeddings) y Gemini.
+- **Comprueba las cifras**: cada monto, plazo, teléfono u horario de una respuesta de la IA debe aparecer en la
+  ficha oficial; si no, la oración se quita. Cada respuesta cita el trámite, el enlace oficial y la fecha de consulta.
+- Si la IA no responde, muestra la ficha oficial. Si el portal no publica un dato, lo dice y ofrece
+  «Avísanos que falta este dato» (aviso anónimo). Detalle en [`docs/ASISTENTE.md`](docs/ASISTENTE.md) y en `/como-responde-sol`.
 - Invita a evaluar cualquiera de los 196 trámites con su enlace directo y canaliza quejas y denuncias a
   <https://denuncias.hermosillo.gob.mx/>.
 - Usa varios modelos de Gemini en orden: si uno no tiene cuota (429), está saturado (503) o tarda en responder,
@@ -240,6 +248,7 @@ Para actualizar su base de conocimiento cuando cambie el portal oficial:
 ```powershell
 npm run asistente:extraer   # → src/lib/asistente/tramites-hermosillo.json
 npm run asistente:indexar   # → src/lib/asistente/embeddings-tramites.json (necesita GEMINI_API_KEY)
+npm run db:catalogo         # aplica el catálogo en la base de datos
 ```
 
 Sin el archivo de embeddings o sin cuota de Gemini, la búsqueda sigue funcionando sólo con BM25.

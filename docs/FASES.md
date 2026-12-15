@@ -64,3 +64,16 @@ mismos 25 ids internos con sus mismas evaluaciones; segunda ejecución sin cambi
 Prueba de retiro y regreso de un trámite con evaluaciones (se desactiva y se reactiva, 607 → 607).
 `verificar:catalogo --sitio`: 222/222 rutas (196 HMO → 307, 25 anteriores → 308, 1 desconocida).
 
+## Sol · Fase 1 — Fiabilidad y transparencia ✅
+
+Ver `docs/ASISTENTE.md`.
+- `src/lib/red/`: una sola función para la IP (`IP_CABECERA_CONFIABLE`, nunca el primer `X-Forwarded-For`) y otra
+  para el origen. Sin variables de la plataforma.
+- `LlmProvider` con Gemini detrás; recuperación por el proveedor; sin clave, el asistente responde sin IA.
+- Verificación de cifras por oración (también en streaming), respuestas directas por intención y confianza
+  BM25, respaldo con la ficha oficial, fuente con enlace oficial verificado y fecha, avisos anónimos de datos
+  faltantes (migración `20261215000000_faltante_catalogo`), widget NDJSON con chips de arranque y
+  `/como-responde-sol`.
+- Extractor: guarda el fundamento jurídico y de cobro, y un enlace oficial comprobado por trámite. Extracción
+  del 2026-12-15: 197 trámites (nuevo: HMO-00547, H Bus), 192 con fundamento, 128 con fundamento de cobro.
+
