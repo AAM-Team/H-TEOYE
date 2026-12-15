@@ -9,7 +9,8 @@
  *                        número N de los tuyos (p. ej. `x-forwarded-for:1` con un solo proxy de confianza,
  *                        como CloudFront en AWS Amplify). Los valores de la izquierda los puede inventar el
  *                        cliente, por eso nunca se toma el primero.
- *   <otra-cabecera>      Una cabecera que el proxy sobrescribe siempre (p. ej. `cloudfront-viewer-address`).
+ *   <otra-cabecera>      Una cabecera que el proxy sobrescribe siempre. En AWS Amplify: `cloudfront-viewer-address`
+ *                        (CloudFront la escribe con «IP:puerto»; Amplify no envía x-real-ip). Verificado en preview.
  *   ninguna              No hay proxy de confianza: todas las peticiones comparten un mismo cupo.
  *
  * En desarrollo, sin configuración, se usa `x-forwarded-for:1` y si no hay cabecera, «conexion-local».
@@ -62,11 +63,26 @@ export function ipCliente(
   },
 ): string {
   diagnosticar(h);
+  const ip = resolver(h, entorno);
+  if (process.env.IP_DIAGNOSTICO === "1" && !resolucionDiagnosticada) {
+    resolucionDiagnosticada = true;
+    console.info(`[red] IP resuelta con la configuración actual: ${ip === SIN_IP || ip === "conexion-local" ? "NO (todas las personas compartirían un solo cupo)" : "sí"}`);
+  }
+  return ip;
+}
+let resolucionDiagnosticada = false;
+
+function resolver(h: Headers, entorno: { configuracion?: string; produccion?: boolean }): string {
   const produccion = entorno.produccion ?? false;
   const origen = interpretarConfiguracion(entorno.configuracion, produccion);
   const respaldo = produccion ? SIN_IP : "conexion-local";
   if (origen.tipo === "ninguna") return SIN_IP;
-  if (origen.tipo === "cabecera") return limpiarIp(h.get(origen.nombre)) ?? respaldo;
+  if (origen.tipo === "cabecera") {
+    let valor = h.get(origen.nombre);
+    // CloudFront escribe «IP:puerto»; en IPv6 el puerto va al final sin corchetes y debe quitarse o cada conexión tendría su cupo.
+    if (origen.nombre === "cloudfront-viewer-address") valor = valor?.replace(/:\d{1,5}$/, "") ?? null;
+    return limpiarIp(valor) ?? respaldo;
+  }
   const lista = (h.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
   // Con N proxies de confianza, el que agregó el más externo está en la posición N desde la derecha.
   return limpiarIp(lista.at(-origen.saltos)) ?? respaldo;

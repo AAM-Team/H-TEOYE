@@ -22,6 +22,11 @@ describe("ipCliente", () => {
   it("acepta una cabecera propia del proxy y quita el puerto", () => {
     expect(ipCliente(h({ "cloudfront-viewer-address": "203.0.113.9:44321" }), { configuracion: "cloudfront-viewer-address", produccion: true })).toBe("203.0.113.9");
     expect(ipCliente(h({ "x-real-ip": "[2001:db8::1]:443" }), { produccion: true })).toBe("2001:db8::1");
+    // AWS Amplify: no envía x-real-ip; CloudFront escribe cloudfront-viewer-address (IPv4 «IP:puerto» o IPv6 sin corchetes).
+    const amplify = { configuracion: "cloudfront-viewer-address", produccion: true };
+    expect(ipCliente(h({ "cloudfront-viewer-address": "2001:db8:abcd::7:51234" }), amplify)).toBe("2001:db8:abcd::7");
+    expect(ipCliente(h({ "cloudfront-viewer-address": "2001:db8:abcd::7:40000" }), amplify)).toBe("2001:db8:abcd::7"); // otro puerto, mismo cupo
+    expect(ipCliente(h({ "x-forwarded-for": "6.6.6.6, 203.0.113.9" }), amplify)).toBe(SIN_IP);
   });
 
   it("rechaza valores que no son una IP", () => {
