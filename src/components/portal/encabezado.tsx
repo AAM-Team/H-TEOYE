@@ -78,14 +78,15 @@ export function Encabezado() {
           />
         </div>
 
-        <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
+        {/* Menú completo desde 1024 px: entre 768 y 1023 no cabe junto a los dos logotipos (se encimaba y partía «Mis trámites»). */}
+        <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
           {ENLACES.map((e) => (
             <Link
               key={e.href}
               href={e.href}
               aria-current={estaActivo(ruta, e.href) ? "page" : undefined}
               className={cn(
-                "rounded-full px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-navy",
+                "whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-navy",
                 "aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary-ink aria-[current=page]:font-semibold",
               )}
             >
@@ -107,7 +108,7 @@ export function Encabezado() {
           ref={botonRef}
           variant="ghost"
           size="icon"
-          className="md:hidden"
+          className="lg:hidden"
           aria-expanded={abierto}
           aria-controls="menu-movil"
           aria-label="Menú principal"
@@ -121,7 +122,7 @@ export function Encabezado() {
         <nav
           id="menu-movil"
           aria-label="Principal"
-          className="animate-in fade-in slide-in-from-top-1 border-t border-border/60 px-4 pb-4 pt-2 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] md:hidden"
+          className="animate-in fade-in slide-in-from-top-1 border-t border-border/60 px-4 pb-4 pt-2 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] lg:hidden"
         >
           <ul className="flex flex-col">
             {ENLACES.map((e) => (
