@@ -10,14 +10,12 @@ const SITIO_PUBLICADO = "https://h-teoye.vercel.app";
 /**
  * Códigos QR para las ventanillas: cada uno abre la encuesta de un trámite.
  *
- * La dirección pública sale de SITIO_URL (p. ej. un dominio propio); si no, del dominio de
- * producción en Vercel; si no, del sitio publicado. Así un QR descargado desde una vista previa
- * o desde la computadora local siempre apunta al sitio real.
+ * La dirección pública sale de SITIO_URL (p. ej. un dominio propio); si no, del sitio publicado.
+ * Así un QR descargado desde una vista previa o desde la computadora local siempre apunta al sitio real.
  */
 export function urlBaseSitio() {
   const configurada = process.env.SITIO_URL?.replace(/\/+$/, "");
   if (configurada) return configurada;
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   return SITIO_PUBLICADO;
 }
 

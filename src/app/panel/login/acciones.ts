@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { cerrarSesion, crearSesion, obtenerUsuario, registrarBitacora } from "@/lib/auth/sesion";
-import { consumirCupoCompartido, ipDeEncabezados } from "@/lib/limite-compartido";
+import { consumirCupoCompartido } from "@/lib/limite-compartido";
+import { ipCliente } from "@/lib/red/ip-cliente";
 import { prisma } from "@/lib/prisma";
 
 export type EstadoAcceso = { estado: "inicial" } | { estado: "error"; mensaje: string };
@@ -24,7 +25,7 @@ export async function iniciarSesion(_previo: EstadoAcceso, formData: FormData): 
   if (!datos.success) return { estado: "error", mensaje: datos.error.issues[0]?.message ?? "Revisa tus datos." };
 
   const h = await headers();
-  const ip = ipDeEncabezados(h);
+  const ip = ipCliente(h);
   const ventana = 15 * 60 * 1000;
   // Por IP+correo (adivinar contraseña), por correo desde muchas IPs y por IP probando muchos correos.
   const cupos = await Promise.all([

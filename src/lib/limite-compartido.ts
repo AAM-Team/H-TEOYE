@@ -61,17 +61,3 @@ export async function consumirCupoCompartido(
       : { permitido: false, reintentarEnS: Math.ceil(local.reintentarEnMs / 1000) };
   }
 }
-
-/**
- * IP del cliente para los límites de uso.
- *
- * En Vercel sólo `x-real-ip` es confiable: la plataforma lo sobrescribe con la IP real.
- * Se comprobó en producción que `x-vercel-forwarded-for` llega tal como lo envía el cliente,
- * así que NO debe usarse (permitiría saltarse el límite inventando una IP por petición).
- * Fuera de Vercel (desarrollo local) se acepta `x-forwarded-for` como respaldo.
- */
-export function ipDeEncabezados(h: Headers) {
-  const real = h.get("x-real-ip")?.trim();
-  if (process.env.VERCEL) return real || "sin-ip";
-  return real || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "conexion-local";
-}

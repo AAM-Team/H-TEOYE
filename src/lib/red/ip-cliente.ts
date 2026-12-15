@@ -1,0 +1,58 @@
+/**
+ * IP del cliente para los límites de uso. ÚNICO lugar del proyecto que la lee.
+ *
+ * Detrás de un proxy, la IP real sólo es confiable si la escribe el propio proxy. Cuál cabecera usar
+ * depende de la plataforma, así que se configura con IP_CABECERA_CONFIABLE:
+ *
+ *   x-real-ip            Vercel (la plataforma la sobrescribe con la IP real). Valor por defecto en producción.
+ *   x-forwarded-for:N    Toma el N-ésimo valor contando desde la DERECHA, es decir, el que agregó el proxy
+ *                        número N de los tuyos (p. ej. `x-forwarded-for:1` con un solo proxy de confianza,
+ *                        como CloudFront en AWS Amplify). Los valores de la izquierda los puede inventar el
+ *                        cliente, por eso nunca se toma el primero.
+ *   <otra-cabecera>      Una cabecera que el proxy sobrescribe siempre (p. ej. `cloudfront-viewer-address`).
+ *   ninguna              No hay proxy de confianza: todas las peticiones comparten un mismo cupo.
+ *
+ * En desarrollo, sin configuración, se usa `x-forwarded-for:1` y si no hay cabecera, «conexion-local».
+ * Nunca se guarda la IP: sólo se usa para calcular un hash salado (src/lib/limite-compartido.ts).
+ */
+
+export const SIN_IP = "sin-ip";
+
+type Origen = { tipo: "cabecera"; nombre: string } | { tipo: "xff"; saltos: number } | { tipo: "ninguna" };
+
+export function interpretarConfiguracion(valor: string | undefined, produccion: boolean): Origen {
+  const v = (valor ?? "").trim().toLowerCase();
+  if (!v) return produccion ? { tipo: "cabecera", nombre: "x-real-ip" } : { tipo: "xff", saltos: 1 };
+  if (v === "ninguna") return { tipo: "ninguna" };
+  const xff = v.match(/^x-forwarded-for(?::(\d+))?$/);
+  if (xff) return { tipo: "xff", saltos: Math.max(1, Number(xff[1] ?? 1)) };
+  if (/^[a-z0-9-]{1,64}$/.test(v)) return { tipo: "cabecera", nombre: v };
+  return { tipo: "ninguna" };
+}
+
+/** Quita el puerto (IPv4 «1.2.3.4:5678», IPv6 «[::1]:5678») y valida que parezca una IP. */
+function limpiarIp(valor: string | null | undefined) {
+  let v = (valor ?? "").trim();
+  if (!v) return null;
+  const v6 = v.match(/^\[([0-9a-f:.]+)\](?::\d+)?$/i);
+  if (v6) v = v6[1];
+  else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(v)) v = v.replace(/:\d+$/, "");
+  return /^[0-9a-f:.]{2,45}$/i.test(v) ? v.toLowerCase() : null;
+}
+
+export function ipCliente(
+  h: Headers,
+  entorno: { configuracion?: string; produccion?: boolean } = {
+    configuracion: process.env.IP_CABECERA_CONFIABLE,
+    produccion: process.env.NODE_ENV === "production",
+  },
+): string {
+  const produccion = entorno.produccion ?? false;
+  const origen = interpretarConfiguracion(entorno.configuracion, produccion);
+  const respaldo = produccion ? SIN_IP : "conexion-local";
+  if (origen.tipo === "ninguna") return SIN_IP;
+  if (origen.tipo === "cabecera") return limpiarIp(h.get(origen.nombre)) ?? respaldo;
+  const lista = (h.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  // Con N proxies de confianza, el que agregó el más externo está en la posición N desde la derecha.
+  return limpiarIp(lista.at(-origen.saltos)) ?? respaldo;
+}

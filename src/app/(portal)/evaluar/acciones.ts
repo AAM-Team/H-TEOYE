@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Prisma, type Problema } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { consumirCupoCompartido, ipDeEncabezados } from "@/lib/limite-compartido";
+import { consumirCupoCompartido } from "@/lib/limite-compartido";
+import { ipCliente } from "@/lib/red/ip-cliente";
 import { evaluacionSchema, formDataAObjeto } from "@/lib/validaciones/evaluacion";
 import { redactarDatosPersonales } from "@/lib/validaciones/datos-personales";
 
@@ -14,7 +15,7 @@ export type EstadoEnvio =
   | { estado: "error"; mensaje: string; errores?: Record<string, string[] | undefined> };
 
 async function identificadorConexion() {
-  return ipDeEncabezados(await headers());
+  return ipCliente(await headers());
 }
 
 export async function enviarEvaluacion(_previo: EstadoEnvio, formData: FormData): Promise<EstadoEnvio> {
