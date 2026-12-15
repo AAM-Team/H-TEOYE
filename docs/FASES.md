@@ -102,3 +102,12 @@ en `sessionStorage`), página `/asistente` para compartir, foco atrapado, Esc, a
 pantalla, alto visible con el teclado móvil y safe-area. Pruebas: 9 de componentes (Testing Library + jsdom)
 y 25 comprobaciones en Chromium (`npm run revision:asistente`, también en la CI). Ver `docs/ASISTENTE.md`.
 
+## Experiencia · Bloque D — Voz y archivos ✅
+
+Dictado (reconocimiento del navegador o grabación de 30 s transcrita), «Escuchar» con speechSynthesis y adjuntar
+una imagen o un PDF corto con verificador de cobros por reglas. Apagados por defecto (`ASISTENTE_VOZ`,
+`ASISTENTE_ARCHIVOS`); `Permissions-Policy` en `src/proxy.ts`. Validación por firma de bytes, EXIF eliminado en el
+navegador y en el servidor (`sharp`), nada en disco ni en la base de datos, límites propios más estrictos que los
+de texto. `asistente:ataques` incluye 5 archivos con instrucciones ocultas (0 fugas con Gemini real). Ver
+`docs/ASISTENTE.md`.
+

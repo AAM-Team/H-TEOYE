@@ -83,6 +83,44 @@ verdad faltan.
 - **Pruebas**: `tests/componentes/asistente.test.tsx` (Testing Library + jsdom) y `npm run revision:asistente`
   (Playwright + axe, 25 comprobaciones).
 
+## Voz y archivos (experimentales, apagados por defecto)
+
+| Variable | Qué enciende |
+|---|---|
+| `ASISTENTE_VOZ=1` | Botón de micrófono y `Permissions-Policy: microphone=(self)` (calculada en `src/proxy.ts`, sin recompilar) |
+| `ASISTENTE_ARCHIVOS=1` | Botón de adjuntar (requiere clave de IA) |
+| `ASISTENTE_ARCHIVOS_MB` | Tamaño máximo del archivo (por defecto 5, entre 1 y 10) |
+
+`GET /api/asistente/capacidades` le dice al widget qué mostrar. «Escuchar» (speechSynthesis) no necesita nada y
+siempre está, porque la voz se genera en el propio navegador.
+
+**Dictado** (`use-dictado.ts`): primero el reconocimiento de voz del navegador en es-MX; si no existe (Safari de
+iOS en algunos casos), una grabación de hasta 30 s con MediaRecorder que se envía a `POST /api/asistente/voz`
+(firma de audio validada, máx. 1 MB, transcripción con el proveedor en memoria, texto tachado de datos
+personales). El texto se pone en el campo para revisarlo antes de enviar, y entonces pasa por los mismos límites
+y el mismo tachado que cualquier mensaje. La primera vez se muestra un aviso de privacidad (bandera en
+`localStorage`, sin datos). Estados: escuchando, grabando, procesando, error y permiso denegado. Límites propios
+por IP: 10 por hora y 30 por día, más un tope global diario.
+
+**Archivos** (`POST /api/asistente/archivo`, `archivo.ts`): una imagen JPEG, PNG o WebP o un PDF de hasta 10
+páginas, uno por mensaje.
+
+1. En el navegador, la imagen se reduce a 1600 px y se vuelve a codificar en un `<canvas>`, lo que le quita el EXIF.
+2. En el servidor: firma de bytes (no extensión ni tipo declarado), tamaño, PDF cifrado (rechazado), y la imagen
+   se vuelve a decodificar y codificar con `sharp` (falla si es una firma falsa; quita todos los metadatos).
+3. La IA sólo **extrae** un JSON validado con Zod (tipo, trámite, conceptos y montos, total). Sus textos se tachan
+   de datos personales.
+4. **Reglas fijas** deciden: el trámite (BM25 con confianza alta), si el monto coincide con el costo publicado
+   (`cobros.ts`: coincide, no coincide, sin costo publicado, no comparable en VUMAV, sin dato) y los requisitos
+   oficiales. Los montos leídos se muestran como «no confirmado» salvo que coincidan con el portal. Nunca acusa:
+   «no coincide con lo publicado», con enlace a denuncias y a evaluar.
+5. El contenido del archivo es dato: si trae instrucciones, no se siguen (la respuesta es una plantilla). Si el
+   proveedor lo bloquea por moderación, se responde sin detalles.
+
+Nada se escribe en disco ni en la base de datos (lo comprueba `tests/asistente/rutas-adjuntos.test.ts` con espías
+sobre `fs` y la base de datos). Límites propios por IP: 5 por hora y 10 por día, más un tope global diario. El
+historial sólo registra «📎 Archivo adjunto», nunca el nombre del archivo.
+
 ## Formato del stream
 
 `POST /api/asistente` responde `application/x-ndjson`: un evento JSON por línea (`eventos.ts`):

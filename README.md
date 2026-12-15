@@ -105,6 +105,8 @@ Pon los valores en `.env` (o los secretos en `.env.local`). **Nunca subas estos 
 | `ASISTENTE_LIMITE_DIARIO` | No | Respuestas del asistente por día en todo el sitio (por defecto 1500) |
 | `ASISTENTE_DESACTIVADO` | No | `"1"` apaga el asistente sin volver a desplegar |
 | `ASISTENTE_PROVEEDOR` | No | Proveedor de IA del asistente: `gemini` (por defecto) o `simulado` (determinista, sin red) |
+| `ASISTENTE_VOZ` | No | `"1"` enciende el dictado por voz y abre el micrófono para el sitio (sin recompilar) |
+| `ASISTENTE_ARCHIVOS` | No | `"1"` permite adjuntar una foto o un PDF corto al asistente (requiere clave de IA). `ASISTENTE_ARCHIVOS_MB` fija el tamaño máximo (5 por defecto) |
 | `ASISTENTE_LAB` | No | `"1"` habilita `/laboratorio` sólo fuera de producción (ver `docs/LABORATORIO.md`) |
 | `IP_CABECERA_CONFIABLE` | Fuera de Vercel | De dónde se lee la IP para los límites de uso: `x-real-ip` (por defecto), `x-forwarded-for:1` (un proxy de confianza, p. ej. AWS Amplify), otra cabecera o `ninguna`. Ver `docs/ASISTENTE.md` |
 | `ASISTENTE_ORIGENES_PERMITIDOS` | No | Orígenes extra (separados por comas) que pueden llamar a la API del asistente |
@@ -174,6 +176,7 @@ Si desarrollas desde otro dispositivo en el puerto 3000, agrega su IP a `allowed
 | `npm run asistente:chat` / `asistente:examen` / `asistente:ataques` / `asistente:carga` | Laboratorio de Sol en la terminal: conversación con diagnóstico, examen de calidad, ataques de inyección y prueba de límites (ver [`docs/LABORATORIO.md`](docs/LABORATORIO.md)) |
 | `npm run revision:inicio` | Prueba visual de la página de inicio en 10 tamaños, con red lenta y sin JavaScript (scroll horizontal, recortes, CLS, LCP, título y botón visibles). También en la CI |
 | `npm run revision:asistente` | Prueba del asistente en un navegador real: panel, pantalla completa, Esc, foco, móvil, teclado y axe. También en la CI |
+| `npm run revision:voz-archivos` | Prueba en navegador del dictado, «Escuchar» y adjuntar (con `ASISTENTE_VOZ=1` y `ASISTENTE_ARCHIVOS=1`) |
 | `npm run revision:visual` | Capturas en móvil y escritorio y revisión de accesibilidad (axe, WCAG AA) con el sitio en marcha |
 | `npm run db:reset` | **Borra** la base local y la vuelve a crear (sólo desarrollo) |
 | `npm run db:studio` | Explorador visual de la base de datos |
