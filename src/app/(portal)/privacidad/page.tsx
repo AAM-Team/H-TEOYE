@@ -14,9 +14,9 @@ export default function PrivacidadPage() {
       />
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <div className="mb-8 rounded-xl border border-dashed border-primary/40 bg-primary-soft p-4 text-sm text-navy">
-          <strong>Documento de prototipo.</strong> Este aviso describe el funcionamiento del prototipo H-TEOYE
-          desarrollado para un hackathon. Antes de una implementación institucional debe ser revisado y emitido por
-          la autoridad responsable, conforme a la legislación de protección de datos personales aplicable.
+          <strong>Aviso no oficial.</strong> Este aviso describe cómo funciona H-TEOYE, un proyecto ciudadano
+          independiente. No lo emitió el Ayuntamiento: antes de un uso institucional debe revisarlo y emitirlo la
+          autoridad responsable, conforme a la legislación de protección de datos personales aplicable.
         </div>
         <Prosa>
           <h2>Qué información recopilamos</h2>

@@ -62,7 +62,7 @@ export default async function AccesoPage() {
           </p>
           <FormularioAcceso />
           <p className="mt-8 rounded-2xl bg-muted/70 p-4 text-xs leading-relaxed text-muted-foreground">
-            Las cuentas de demostración del prototipo están documentadas en el README del proyecto. Cada acceso queda
+            Las cuentas de demostración están documentadas en el README del proyecto. Cada acceso queda
             registrado en la bitácora.
           </p>
         </div>

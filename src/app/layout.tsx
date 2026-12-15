@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     template: "%s · H-TEOYE",
   },
   description:
-    "Prototipo cívico para evaluar la calidad de la atención en trámites municipales de Hermosillo. Desarrollado para el Hackathon de Innovación por la Transparencia y Anticorrupción.",
+    "Plataforma ciudadana independiente para evaluar la atención en los trámites municipales de Hermosillo, ver resultados públicos y consultar trámites.",
   robots: { index: false, follow: false },
 };
 

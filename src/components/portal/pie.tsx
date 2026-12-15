@@ -20,8 +20,8 @@ export function Pie() {
             />
           </div>
           <p className="mt-5 text-sm leading-relaxed text-white/70">
-            Prototipo desarrollado para el Hackathon de Innovación por la Transparencia y Anticorrupción del
-            Ayuntamiento de Hermosillo, reto «Evaluación de la calidad en la atención ciudadana».
+            Proyecto ciudadano independiente para evaluar la atención en los trámites municipales de Hermosillo.
+            Surgió en el Hackathon de Innovación por la Transparencia y Anticorrupción del Ayuntamiento.
           </p>
         </div>
         <div>

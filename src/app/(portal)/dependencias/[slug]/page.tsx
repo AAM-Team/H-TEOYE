@@ -100,7 +100,7 @@ export default async function DependenciaPage({ params, searchParams }: PageProp
             <AlertTitle>Catálogo en preparación</AlertTitle>
             <AlertDescription>
               Algunos trámites aún no tienen su nombre oficial y se muestran como «por definir». Puedes evaluarlos para
-              probar el prototipo.
+              probar la plataforma.
             </AlertDescription>
           </Alert>
         )}
