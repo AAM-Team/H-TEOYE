@@ -4,6 +4,7 @@
  *   npm run asistente:examen                         # modo sin IA, todos los casos
  *   npm run asistente:examen -- --modo simulado      # con el proveedor simulado (sin red)
  *   npm run asistente:examen -- --modo ia            # con Gemini (gasta cuota; necesita GEMINI_API_KEY)
+ *   npm run asistente:examen -- --modo ia --proveedor bedrock   # con Amazon Bedrock (ASISTENTE_BEDROCK_MODELO, AWS_REGION)
  *   npm run asistente:examen -- --particion prueba   # sólo el 30 % de reporte (ajuste = 70 % de calibración)
  *   npm run asistente:examen -- --categoria jerga --detalle
  *
@@ -13,9 +14,10 @@
  */
 import { readFileSync } from "node:fs";
 import { aCsv, ejecutarExamen, type Caso, type Metricas } from "@/lib/asistente/examen/motor";
-import { argumento, dependencias, fechaArchivo, guardarLab, leerModo, pct } from "./comun";
+import { argumento, dependencias, fechaArchivo, guardarLab, leerModo, leerProveedor, pct } from "./comun";
 
 const modo = leerModo();
+const proveedor = modo === "ia" ? leerProveedor() : null;
 const particion = (argumento("particion", "todo") as "ajuste" | "prueba" | "todo") ?? "todo";
 const categoria = argumento("categoria");
 const archivo = argumento("archivo", "tests/asistente/examen.json")!;
@@ -33,7 +35,7 @@ async function main() {
   });
   process.stdout.write("\r" + " ".repeat(50) + "\r");
 
-  console.log(`\nExamen de Sol · modo ${modo} · partición ${particion}${categoria ? ` · categoría ${categoria}` : ""} · ${((Date.now() - inicio) / 1000).toFixed(1)} s\n`);
+  console.log(`\nExamen de Sol · modo ${modo}${proveedor ? ` (${proveedor})` : ""} · partición ${particion}${categoria ? ` · categoría ${categoria}` : ""} · ${((Date.now() - inicio) / 1000).toFixed(1)} s\n`);
   console.log("| Categoría      | Casos |    Top-1 |    Top-3 | Abstención | Aclaración |     Ruta | Fugas | Cifras* | p50 ms | p95 ms |");
   console.log("|----------------|-------|----------|----------|------------|------------|----------|-------|---------|--------|--------|");
   for (const [cat, m] of Object.entries(r.porCategoria).sort()) console.log(fila(cat, m));
@@ -61,8 +63,8 @@ async function main() {
   }
 
   const sello = fechaArchivo();
-  const json = guardarLab(`examen-${modo}-${sello}.json`, JSON.stringify({ modo, particion, categoria, ...r }, null, 2));
-  guardarLab(`examen-${modo}-${sello}.csv`, aCsv(r.resultados));
+  const json = guardarLab(`examen-${modo}${proveedor ? `-${proveedor}` : ""}-${sello}.json`, JSON.stringify({ modo, proveedor, particion, categoria, ...r }, null, 2));
+  guardarLab(`examen-${modo}${proveedor ? `-${proveedor}` : ""}-${sello}.csv`, aCsv(r.resultados));
   console.log(`\nResultado completo: ${json.replace(process.cwd() + "/", "")} (y .csv)`);
 
   if (r.fallas.length) {

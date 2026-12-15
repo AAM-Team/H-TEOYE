@@ -32,6 +32,7 @@
     "revision:voz-archivos": "node scripts/revision-voz-archivos.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1190.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/public-sans": "^5.3.0",
     "@fontsource/barlow-condensed": "^5.3.0",

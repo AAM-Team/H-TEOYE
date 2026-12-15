@@ -5,7 +5,8 @@
 import { config } from "dotenv";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { crearDependencias, iaDisponible, type ModoLaboratorio } from "@/lib/asistente/configuracion";
+import { MENSAJE_SIN_CREDENCIALES, crearDependencias, iaDisponible, type ModoLaboratorio } from "@/lib/asistente/configuracion";
+import { PROVEEDORES_REALES, type ProveedorReal } from "@/lib/asistente/llm";
 import type { FallaSimulada } from "@/lib/asistente/llm/mock";
 import type { Dependencias } from "@/lib/asistente/responder";
 
@@ -24,12 +25,20 @@ export function argumento(nombre: string, porDefecto?: string) {
 export function leerModo(): Modo {
   const m = argumento("modo", "sin-ia")!;
   if (!["sin-ia", "simulado", "ia"].includes(m)) throw new Error(`--modo debe ser sin-ia, simulado o ia (no «${m}»)`);
-  if (m === "ia" && !iaDisponible()) throw new Error("--modo ia necesita GEMINI_API_KEY en .env.local");
+  const p = leerProveedor();
+  if (m === "ia" && !iaDisponible(p)) throw new Error(`--modo ia con --proveedor ${p} ${MENSAJE_SIN_CREDENCIALES[p]} (en .env.local o el entorno)`);
   return m as Modo;
 }
 
+/** --proveedor gemini|bedrock (sólo para --modo ia; por omisión gemini). */
+export function leerProveedor(): ProveedorReal {
+  const p = argumento("proveedor", "gemini")!;
+  if (!(PROVEEDORES_REALES as readonly string[]).includes(p)) throw new Error(`--proveedor debe ser ${PROVEEDORES_REALES.join(" o ")} (no «${p}»)`);
+  return p as ProveedorReal;
+}
+
 export function dependencias(modo: Modo, opciones: { falla?: FallaSimulada; contextoVacio?: boolean } = {}): Dependencias {
-  return crearDependencias({ modo, ...opciones });
+  return crearDependencias({ modo, proveedor: leerProveedor(), ...opciones });
 }
 
 /** Carpeta local de registros del laboratorio (ignorada por Git). Nunca guarda claves. */

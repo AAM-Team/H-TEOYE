@@ -181,9 +181,19 @@ documento.
 | `{"t":"error","mensaje"}` | Error sin detalles internos |
 
 ## Proveedor de IA
+`llm/tipos.ts` define `LlmProvider` (`generarTexto`, y opcionales `transcribir`, `extraerDeArchivo`, `embeddings`).
+El resto del asistente sólo conoce esa interfaz. `ASISTENTE_PROVEEDOR` elige el proveedor del sitio:
 
-`llm/tipos.ts` define `LlmProvider` (`generarTexto`, `embeddings` opcionales). `llm/gemini.ts` lo implementa con
-la cadena de modelos y respaldo de siempre. `ASISTENTE_PROVEEDOR` elige el proveedor (por defecto `gemini`).
+| Proveedor | Estado | Variables | Diferencias |
+|---|---|---|---|
+| `gemini` (`llm/gemini.ts`) | **Activo** por omisión | `GEMINI_API_KEY` | Texto, JSON, transcripción, archivos y embeddings |
+| `bedrock` (`llm/bedrock.ts`) | Preparado, **no activo** | `ASISTENTE_BEDROCK_MODELO` (id del modelo o perfil de inferencia), `AWS_REGION`, credenciales estándar de AWS | Converse/ConverseStream con `maxTokens` explícito. Sin embeddings (sólo BM25) ni transcripción (sólo el dictado del navegador) |
+| `simulado` (`llm/mock.ts`) | Pruebas | — | Determinista, sin red |
+
+El examen corre contra cualquiera: `npm run asistente:examen -- --modo ia --proveedor bedrock`. Antes de activar
+Bedrock: verifica el id vigente del modelo con `aws bedrock list-inference-profiles --region <región>`, crea el
+recurso en la región del proyecto, da al rol del servidor sólo `bedrock:InvokeModel` y
+`bedrock:InvokeModelWithResponseStream` sobre ese modelo, y corre el examen.
 
 ## Red
 

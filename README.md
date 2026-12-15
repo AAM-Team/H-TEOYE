@@ -105,7 +105,8 @@ Pon los valores en `.env` (o los secretos en `.env.local`). **Nunca subas estos 
 | `GEMINI_MODEL` | No | Fuerza el primer modelo de chat que se intenta |
 | `ASISTENTE_LIMITE_DIARIO` | No | Respuestas del asistente por día en todo el sitio (por defecto 1500) |
 | `ASISTENTE_DESACTIVADO` | No | `"1"` apaga el asistente sin volver a desplegar |
-| `ASISTENTE_PROVEEDOR` | No | Proveedor de IA del asistente: `gemini` (por defecto) o `simulado` (determinista, sin red) |
+| `ASISTENTE_PROVEEDOR` | No | Proveedor de IA del asistente: `gemini` (por defecto), `bedrock` (preparado; ver `docs/ASISTENTE.md`) o `simulado` (determinista, sin red) |
+| `ASISTENTE_BEDROCK_MODELO` | Sólo con `bedrock` | Id del modelo o perfil de inferencia de Amazon Bedrock. Además necesita `AWS_REGION` y credenciales de AWS |
 | `ASISTENTE_VOZ` | No | Dictado por voz, encendido por omisión; `"0"` lo apaga y cierra el micrófono para el sitio (sin recompilar) |
 | `ASISTENTE_ARCHIVOS` | No | Adjuntar una foto o un PDF corto, encendido por omisión (requiere clave de IA; sin ella se oculta); `"0"` lo apaga. `ASISTENTE_ARCHIVOS_MB` fija el tamaño máximo (5 por defecto) |
 | `ASISTENTE_LAB` | No | `"1"` habilita `/laboratorio` sólo fuera de producción (ver `docs/LABORATORIO.md`) |
