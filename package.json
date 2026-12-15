@@ -26,7 +26,8 @@
     "asistente:chat": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/chat.ts",
     "asistente:examen": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/examen.ts",
     "asistente:ataques": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/ataques.ts",
-    "asistente:carga": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/carga.ts"
+    "asistente:carga": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/asistente/carga.ts",
+    "revision:inicio": "node scripts/revision-inicio.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",

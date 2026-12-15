@@ -58,3 +58,7 @@ jobs:
           npm start -- --port 3000 > servidor.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
           npm run verificar:catalogo -- --sitio http://localhost:3000
+      - name: Página de inicio en 10 tamaños, red lenta y sin JavaScript (Playwright)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run revision:inicio -- --sitio http://localhost:3000 --etiqueta ci
