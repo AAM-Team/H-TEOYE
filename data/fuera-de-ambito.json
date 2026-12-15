@@ -1,0 +1,190 @@
+{
+  "_descripcion": "Trámites que NO son del Ayuntamiento de Hermosillo: el asistente responde con la dependencia responsable y su sitio oficial. 'palabras' se comparan sin acentos ni mayúsculas, como frase completa. 'sitio' sólo se llena si se verificó que responde (fecha en 'verificado'); si no, se menciona la dependencia sin enlace. Edítalo a mano; la prueba tests/asistente/fuera-de-ambito.test.ts valida su forma.",
+  "entradas": [
+    {
+      "id": "pasaporte",
+      "palabras": [
+        "pasaporte"
+      ],
+      "entidad": "el pasaporte",
+      "dependencia": "Secretaría de Relaciones Exteriores (SRE)",
+      "nivel": "federal",
+      "sitio": "https://www.gob.mx/sre",
+      "verificado": "2026-12-15"
+    },
+    {
+      "id": "visa",
+      "palabras": [
+        "visa americana",
+        "visa de estados unidos",
+        "visa gringa",
+        "visa para estados unidos",
+        "visa de turista"
+      ],
+      "entidad": "la visa de otro país",
+      "dependencia": "la embajada o el consulado del país que la emite (para Estados Unidos, la Embajada de los Estados Unidos en México)",
+      "nivel": "extranjero",
+      "sitio": null,
+      "verificado": null,
+      "nota": "El sitio de la embajada bloquea la verificación automática; no se enlaza."
+    },
+    {
+      "id": "imss",
+      "palabras": [
+        "imss",
+        "seguro social",
+        "alta en el seguro"
+      ],
+      "entidad": "los trámites del Seguro Social",
+      "dependencia": "Instituto Mexicano del Seguro Social (IMSS)",
+      "nivel": "federal",
+      "sitio": "https://www.imss.gob.mx/",
+      "verificado": "2026-12-15"
+    },
+    {
+      "id": "sat",
+      "palabras": [
+        "sat",
+        "rfc",
+        "factura electronica",
+        "declaracion anual",
+        "constancia de situacion fiscal",
+        "e firma",
+        "efirma"
+      ],
+      "entidad": "los trámites fiscales federales (RFC, e.firma, declaraciones)",
+      "dependencia": "Servicio de Administración Tributaria (SAT)",
+      "nivel": "federal",
+      "sitio": "https://www.sat.gob.mx/",
+      "verificado": "2026-12-15"
+    },
+    {
+      "id": "ine",
+      "palabras": [
+        "credencial del ine",
+        "credencial de elector",
+        "credencial para votar",
+        "renovar mi ine",
+        "sacar mi ine",
+        "tramitar mi ine"
+      ],
+      "entidad": "la credencial para votar",
+      "dependencia": "Instituto Nacional Electoral (INE)",
+      "nivel": "federal",
+      "sitio": "https://www.ine.mx/",
+      "verificado": "2026-12-15"
+    },
+    {
+      "id": "curp",
+      "palabras": [
+        "curp"
+      ],
+      "entidad": "la CURP",
+      "dependencia": "Registro Nacional de Población (gob.mx)",
+      "nivel": "federal",
+      "sitio": "https://www.gob.mx/curp/",
+      "verificado": "2026-12-15"
+    },
+    {
+      "id": "registro-civil",
+      "palabras": [
+        "acta de nacimiento",
+        "acta de matrimonio",
+        "acta de defuncion",
+        "casarme por el civil",
+        "me caso por el civil",
+        "casarse por el civil",
+        "matrimonio civil",
+        "registrar a mi bebe",
+        "registro civil",
+        "divorcio"
+      ],
+      "entidad": "las actas y trámites del Registro Civil",
+      "dependencia": "Dirección General del Registro Civil del Estado de Sonora",
+      "nivel": "estatal",
+      "sitio": "https://registrocivil.sonora.gob.mx/",
+      "verificado": "2026-12-15"
+    },
+    {
+      "id": "infonavit",
+      "palabras": [
+        "infonavit",
+        "credito de vivienda"
+      ],
+      "entidad": "el crédito Infonavit",
+      "dependencia": "Instituto del Fondo Nacional de la Vivienda para los Trabajadores (Infonavit)",
+      "nivel": "federal",
+      "sitio": "https://www.gob.mx/infonavit",
+      "verificado": "2026-12-15"
+    },
+    {
+      "id": "cfe",
+      "palabras": [
+        "cfe",
+        "recibo de la luz",
+        "recibo de luz",
+        "pagar la luz",
+        "contrato de luz",
+        "comision federal de electricidad"
+      ],
+      "entidad": "el servicio de energía eléctrica",
+      "dependencia": "Comisión Federal de Electricidad (CFE)",
+      "nivel": "federal",
+      "sitio": null,
+      "verificado": null,
+      "nota": "El sitio de la CFE no respondió a la verificación automática; no se enlaza."
+    },
+    {
+      "id": "afore",
+      "palabras": [
+        "afore",
+        "cambiar de afore",
+        "ahorro para el retiro"
+      ],
+      "entidad": "las cuentas de ahorro para el retiro",
+      "dependencia": "Comisión Nacional del Sistema de Ahorro para el Retiro (CONSAR)",
+      "nivel": "federal",
+      "sitio": "https://www.gob.mx/consar",
+      "verificado": "2026-12-15"
+    },
+    {
+      "id": "cartilla",
+      "palabras": [
+        "cartilla militar",
+        "servicio militar"
+      ],
+      "entidad": "la cartilla del Servicio Militar Nacional",
+      "dependencia": "Secretaría de la Defensa Nacional",
+      "nivel": "federal",
+      "sitio": "https://www.gob.mx/defensa",
+      "verificado": "2026-12-15"
+    },
+    {
+      "id": "migracion",
+      "palabras": [
+        "residencia temporal",
+        "residencia permanente",
+        "tarjeta de residente"
+      ],
+      "entidad": "los trámites migratorios",
+      "dependencia": "Instituto Nacional de Migración (INM)",
+      "nivel": "federal",
+      "sitio": "https://www.gob.mx/inm",
+      "verificado": "2026-12-15"
+    },
+    {
+      "id": "gobierno-sonora",
+      "palabras": [
+        "placas del estado",
+        "refrendo vehicular",
+        "licencia de manejo del estado",
+        "tenencia"
+      ],
+      "entidad": "los trámites vehiculares del Estado (placas, refrendo)",
+      "dependencia": "Gobierno del Estado de Sonora",
+      "nivel": "estatal",
+      "sitio": "https://www.sonora.gob.mx/",
+      "verificado": "2026-12-15"
+    }
+  ]
+}
