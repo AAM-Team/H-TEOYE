@@ -1,0 +1,90 @@
+/**
+ * Sinónimos y expresiones coloquiales (también de Sonora) → palabras que usa el catálogo del portal. Se aplican a
+ * la PREGUNTA antes de buscar; nunca cambian lo que se muestra. Frases de varias palabras primero.
+ * Para agregar uno: la clave es la expresión sin acentos y en minúsculas; el valor, las palabras del catálogo.
+ */
+export const SINONIMOS: Record<string, string> = {
+  // Vehículos y tránsito
+  "corralon": "deposito vehiculos",
+  "troca": "vehiculo",
+  "trocka": "vehiculo",
+  "carro": "vehiculo",
+  "carrito": "vehiculo",
+  "auto": "vehiculo",
+  "coche": "vehiculo",
+  "choque": "accidente",
+  "chocaron": "accidente",
+  "choque con": "accidente",
+  // Mascotas
+  "capar": "esterilizacion",
+  "castrar": "esterilizacion",
+  "operar a mi perro": "esterilizacion perros",
+  "operar a mi gato": "esterilizacion gatos",
+  "dormir a mi perro": "eutanasia perro",
+  // Calle, alumbrado y espacio público
+  "foco de la calle": "alumbrado publico",
+  "lampara de la calle": "alumbrado publico",
+  "luminaria": "alumbrado publico",
+  "arbotante": "alumbrado publico",
+  "poste de luz": "alumbrado publico",
+  "bache": "pavimento",
+  "banqueta": "banqueta guarnicion",
+  // Comercio
+  "tienda": "licencia funcionamiento establecimientos comerciales",
+  "changarro": "licencia funcionamiento establecimientos comerciales",
+  "abarrotes": "licencia funcionamiento establecimientos comerciales",
+  "abrir un negocio": "licencia funcionamiento establecimientos comerciales",
+  "poner un negocio": "licencia funcionamiento establecimientos comerciales",
+  "puesto": "comercio via publica",
+  "puestito": "comercio via publica",
+  "vender en la calle": "comercio via publica",
+  "dogos": "comercio via publica",
+  "elotes": "comercio via publica",
+  "taqueria": "licencia funcionamiento establecimientos comerciales",
+  "cerveza": "anuencia alcohol",
+  "chelas": "anuencia alcohol",
+  "vender alcohol": "anuencia alcohol",
+  // Eventos
+  "carnita asada": "eventos sociales",
+  "carne asada": "eventos sociales",
+  "fiesta": "eventos sociales",
+  "posada": "eventos sociales",
+  "quinceanera": "eventos sociales",
+  "boda": "eventos sociales",
+  "cerrar la calle": "eventos sociales",
+  "concierto": "espectaculos publicos",
+  // Casa y construcción
+  "cuarto": "construccion ampliacion habitacional",
+  "recamara": "construccion ampliacion habitacional",
+  "ampliar mi casa": "construccion ampliacion habitacional",
+  "construir mi casa": "construccion habitacional",
+  "barda": "barda cerco perimetral",
+  "tumbar": "demolicion",
+  "derrumbar": "demolicion",
+  "tumbar un arbol": "derribo arbol",
+  "cortar un arbol": "derribo arbol",
+  "numero de mi casa": "numero oficial",
+  // Agua
+  "recibo del agua": "agua",
+  "pipa de agua": "inspeccion servicio agua",
+  "no me llega": "inspeccion servicio",
+  "no me llega el agua": "inspeccion servicio agua",
+  // Personas
+  "tercera edad": "adultos mayores grupos vulnerables",
+  "viejitos": "adultos mayores",
+  "abuelitos": "adultos mayores",
+  "jubilado": "grupos vulnerables",
+  "pensionado": "grupos vulnerables",
+  "silla de ruedas": "apoyos funcionales discapacidad",
+  "guarderia": "estancia infantil",
+  "kinder": "educacion preescolar",
+  // Pérdidas y descuentos
+  "se me perdio": "extravio",
+  "se me perdieron": "extravio",
+  "perdi": "extravio",
+  "que me bajen": "descuento",
+  "rebaja": "descuento",
+  // Dinero
+  "lana": "dinero",
+  "feria": "dinero",
+};

@@ -50,7 +50,7 @@ export function slugificar(texto: string) {
 }
 
 /** Siglas que se conservan en mayúsculas. */
-const SIGLAS = new Set(["DIF", "DRO", "DAP", "CADI", "CMCOP", "CURP", "RFC", "INE", "IMSS", "SAT", "CFE", "HDIGITAL", "UMA", "UMAS", "VUMA", "VUMAV", "VSM"]);
+const SIGLAS = new Set(["DIF", "DRO", "DAP", "CADI", "CMCOP", "CURP", "RFC", "INE", "INM", "INAPAM", "IMSS", "SAT", "CFE", "HDIGITAL", "UMA", "UMAS", "VUMA", "VUMAV", "VSM"]);
 /** Nombres propios que llevan mayúscula inicial. */
 const PROPIOS = new Map(
   ["Hermosillo", "Sonora", "Ayuntamiento", "Minitas", "Galilea", "México", "Bus"].map((p) => [normalizarTexto(p), p]),
@@ -77,6 +77,8 @@ export const ORTOGRAFIA: Readonly<Record<string, string>> = {
   integracion: "integración",
   intervencion: "intervención",
   manifestacion: "manifestación",
+  medico: "médico",
+  medicos: "médicos",
   opinion: "opinión",
   psicologica: "psicológica",
   publica: "pública",
