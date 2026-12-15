@@ -1,10 +1,8 @@
-import { Suspense } from "react";
 import { AsistenteFlotante } from "@/components/asistente/asistente-flotante";
-import { AvisoPrototipo, ContenidoAvisoPrototipo } from "@/components/portal/aviso-prototipo";
 import { Encabezado } from "@/components/portal/encabezado";
 import { Pie } from "@/components/portal/pie";
 
-// El aviso de datos demostrativos consulta la base de datos en cada solicitud.
+// Las páginas del portal muestran indicadores que deben reflejar cada evaluación al instante.
 export const dynamic = "force-dynamic";
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -17,9 +15,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         Saltar al contenido
       </a>
       <Encabezado />
-      <Suspense fallback={<ContenidoAvisoPrototipo />}>
-        <AvisoPrototipo />
-      </Suspense>
       <main id="contenido" className="flex-1">
         {children}
       </main>

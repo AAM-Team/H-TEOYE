@@ -22,10 +22,6 @@ export async function obtenerResumenGeneral() {
   };
 }
 
-export async function hayDatosDemo() {
-  return (await prisma.evaluacion.count({ where: { esDemo: true }, take: 1 })) > 0;
-}
-
 export async function listarDependencias() {
   const [dependencias, conteos] = await Promise.all([
     prisma.dependencia.findMany({
