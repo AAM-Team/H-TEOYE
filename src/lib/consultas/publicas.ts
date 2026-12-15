@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { coincideBusqueda } from "@/lib/catalogo/reglas";
 
 /**
  * Consultas del portal público.
@@ -61,7 +62,7 @@ export async function obtenerDependenciaConTramites(slug: string) {
       tramites: {
         where: { activo: true },
         orderBy: { orden: "asc" },
-        select: { id: true, nombre: true, descripcion: true, porDefinir: true, modalidad: true },
+        select: { id: true, clave: true, nombre: true, descripcion: true, porDefinir: true, modalidad: true },
       },
     },
   });
@@ -98,4 +99,32 @@ export async function listarAccionesPublicadas(dependenciaId?: string) {
       tramite: { select: { nombre: true } },
     },
   });
+}
+
+/** Normaliza el texto de búsqueda recibido en ?q= (sólo texto corto). */
+export function textoBusqueda(valor: string | string[] | undefined) {
+  return typeof valor === "string" ? valor.trim().slice(0, 80) : "";
+}
+
+/**
+ * Busca trámites activos por nombre o clave, sin distinguir acentos ni mayúsculas.
+ * El catálogo es pequeño (≈200 filas), así que se filtra en memoria con la misma regla que las pruebas.
+ */
+export async function buscarTramites(consulta: string, opciones: { dependenciaId?: string; limite?: number } = {}) {
+  if (!consulta.trim()) return [];
+  const tramites = await prisma.tramite.findMany({
+    where: { activo: true, dependencia: { activa: true }, ...(opciones.dependenciaId ? { dependenciaId: opciones.dependenciaId } : {}) },
+    orderBy: [{ dependencia: { orden: "asc" } }, { orden: "asc" }],
+    select: {
+      id: true,
+      clave: true,
+      nombre: true,
+      modalidad: true,
+      dependencia: { select: { slug: true, nombreCorto: true } },
+      alias: { select: { clave: true } },
+    },
+  });
+  return tramites
+    .filter((t) => coincideBusqueda(consulta, t.nombre, t.clave, ...t.alias.map((a) => a.clave)))
+    .slice(0, opciones.limite ?? 50);
 }

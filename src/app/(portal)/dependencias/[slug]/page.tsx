@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowRight, BarChart3, Info } from "lucide-react";
+import { BuscadorTramites } from "@/components/portal/buscador-tramites";
 import { EncabezadoPagina } from "@/components/portal/encabezado-pagina";
 import { IconoDependencia } from "@/components/portal/icono-dependencia";
 import { InsigniaModalidad } from "@/components/portal/insignia-modalidad";
 import { EstrellasPromedio } from "@/components/resultados/ranking";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { obtenerDependenciaConTramites } from "@/lib/consultas/publicas";
+import { resolverAliasDependencia } from "@/lib/catalogo/resolver";
+import { coincideBusqueda } from "@/lib/catalogo/reglas";
+import { obtenerDependenciaConTramites, textoBusqueda } from "@/lib/consultas/publicas";
 import { resumenPorTramite } from "@/lib/consultas/resultados";
 import { conteo, formatearPromedio } from "@/lib/utils";
 
@@ -20,10 +23,20 @@ export async function generateMetadata({ params }: PageProps<"/dependencias/[slu
   return { title: dep ? `Evaluar · ${dep.nombreCorto}` : "Dependencia no encontrada" };
 }
 
-export default async function DependenciaPage({ params }: PageProps<"/dependencias/[slug]">) {
+/** A partir de cuántos trámites se muestra el buscador dentro de la dependencia. */
+const BUSCADOR_DESDE = 10;
+
+export default async function DependenciaPage({ params, searchParams }: PageProps<"/dependencias/[slug]">) {
   const { slug } = await params;
+  const q = textoBusqueda((await searchParams).q);
   const dep = await obtenerDependenciaConTramites(slug);
-  if (!dep) notFound();
+  if (!dep) {
+    // Slug anterior o alternativo: redirección permanente al vigente.
+    const vigente = await resolverAliasDependencia(slug);
+    if (vigente) permanentRedirect(`/dependencias/${vigente}`);
+    notFound();
+  }
+  const visibles = q ? dep.tramites.filter((t) => coincideBusqueda(q, t.nombre, t.clave)) : dep.tramites;
 
   const resumen = await resumenPorTramite(dep.id);
   const porId = new Map(resumen.map((r) => [r.id, r]));
@@ -61,7 +74,25 @@ export default async function DependenciaPage({ params }: PageProps<"/dependenci
 
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
         <h2 className="text-2xl font-semibold text-navy sm:text-3xl">¿Qué trámite realizaste?</h2>
-        <p className="mt-2 text-muted-foreground">Si hiciste varios, evalúa uno a la vez.</p>
+        <p className="mt-2 text-muted-foreground">
+          {conteo(dep.tramites.length, "trámite publicado", "trámites publicados")} en el Portal de Trámites. Si hiciste varios, evalúa uno a la vez.
+        </p>
+        {dep.tramites.length > BUSCADOR_DESDE && (
+          <BuscadorTramites
+            accion={`/dependencias/${dep.slug}`}
+            valor={q}
+            etiqueta={`Busca entre los trámites de ${dep.nombreCorto}`}
+            className="mt-6"
+          />
+        )}
+        {q && (
+          <p className="mt-4 text-sm text-muted-foreground" aria-live="polite">
+            {visibles.length ? conteo(visibles.length, "trámite coincide", "trámites coinciden") : "Ningún trámite coincide"} con «{q}».{" "}
+            <Link href={`/dependencias/${dep.slug}`} className="font-semibold text-primary-ink underline underline-offset-4">
+              Ver todos
+            </Link>
+          </p>
+        )}
 
         {hayPorDefinir && (
           <Alert variant="info" className="mt-6">
@@ -74,16 +105,16 @@ export default async function DependenciaPage({ params }: PageProps<"/dependenci
           </Alert>
         )}
 
-        {dep.tramites.length === 0 ? (
+        {visibles.length === 0 && !q ? (
           <p className="mt-8 rounded-[1.5rem] border border-dashed bg-card p-10 text-center text-muted-foreground">
             Esta dependencia aún no tiene trámites disponibles para evaluar.
           </p>
         ) : (
           <ul className="mt-8 space-y-3">
-            {dep.tramites.map((t, i) => {
+            {visibles.map((t, i) => {
               const r = porId.get(t.id);
               return (
-                <li key={t.id} className="entrada" style={{ "--retraso": `${i * 50}ms` } as React.CSSProperties}>
+                <li key={t.id} className="entrada" style={{ "--retraso": `${Math.min(i, 8) * 50}ms` } as React.CSSProperties}>
                   <Link
                     href={`/evaluar/${t.id}`}
                     className="presionable group flex items-center gap-4 rounded-[1.25rem] border border-border/70 bg-card p-5 outline-none transition-[box-shadow,border-color] hover:border-primary/30 hover:shadow-[0_14px_34px_-22px_rgb(6_38_43/0.5)] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-6"

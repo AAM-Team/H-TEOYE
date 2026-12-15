@@ -1,18 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Clock, EyeOff, Star } from "lucide-react";
+import { BuscadorTramites } from "@/components/portal/buscador-tramites";
 import { EncabezadoPagina } from "@/components/portal/encabezado-pagina";
 import { IconoDependencia } from "@/components/portal/icono-dependencia";
+import { ResultadosBusqueda } from "@/components/portal/resultados-busqueda";
 import { EstrellasPromedio, InsigniaVeredicto } from "@/components/resultados/ranking";
-import { listarDependencias } from "@/lib/consultas/publicas";
+import { buscarTramites, listarDependencias, textoBusqueda } from "@/lib/consultas/publicas";
 import { resumenPorDependencia } from "@/lib/consultas/resultados";
 import { conteo, formatearPromedio } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Evaluar un trámite" };
+export const metadata: Metadata = {
+  title: "Evaluar un trámite",
+  description: "Elige la dependencia o busca entre los trámites del Portal de Trámites de Hermosillo para evaluar la atención que recibiste.",
+};
 
-export default async function DependenciasPage() {
-  const [dependencias, resumen] = await Promise.all([listarDependencias(), resumenPorDependencia()]);
+const LIMITE_RESULTADOS = 50;
+
+export default async function DependenciasPage({ searchParams }: PageProps<"/dependencias">) {
+  const q = textoBusqueda((await searchParams).q);
+  const [dependencias, resumen, resultados] = await Promise.all([
+    listarDependencias(),
+    resumenPorDependencia(),
+    buscarTramites(q, { limite: LIMITE_RESULTADOS }),
+  ]);
+  const totalTramites = dependencias.reduce((s, d) => s + d.tramites, 0);
   const porSlug = new Map(resumen.map((r) => [r.slug, r]));
 
   return (
@@ -27,7 +40,7 @@ export default async function DependenciasPage() {
           </span>
         }
         titulo="¿Dónde hiciste tu trámite?"
-        descripcion="Elige la dependencia municipal que te atendió. En el siguiente paso eliges el trámite y luego calificas."
+        descripcion="Busca tu trámite o elige la dependencia municipal que te atendió. Después eliges el trámite y calificas."
       >
         <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/70">
           <span className="flex items-center gap-2">
@@ -43,12 +56,21 @@ export default async function DependenciasPage() {
       </EncabezadoPagina>
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="max-w-3xl">
+          <BuscadorTramites
+            accion="/dependencias"
+            valor={q}
+            ayuda={`${conteo(totalTramites, "trámite", "trámites")} de ${conteo(dependencias.length, "dependencia", "dependencias")}, tomados del Portal de Trámites del Ayuntamiento.`}
+          />
+          {q && <ResultadosBusqueda consulta={q} resultados={resultados} limite={LIMITE_RESULTADOS} />}
+        </div>
+        <h2 className="mt-12 text-2xl font-semibold text-navy">{q ? "O elige la dependencia" : "Dependencias"}</h2>
+        <ul className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {dependencias.map((d, i) => {
             const r = porSlug.get(d.slug);
             const s = r?.promedios.satisfaccion ?? null;
             return (
-              <li key={d.id} className="entrada" style={{ "--retraso": `${i * 60}ms` } as React.CSSProperties}>
+              <li key={d.id} className="entrada" style={{ "--retraso": `${Math.min(i, 8) * 60}ms` } as React.CSSProperties}>
                 <Link
                   href={`/dependencias/${d.slug}`}
                   className="presionable group flex h-full flex-col rounded-[1.5rem] border border-border/70 bg-card p-6 outline-none transition-[box-shadow,border-color] hover:border-primary/30 hover:shadow-[0_18px_40px_-24px_rgb(6_38_43/0.5)] focus-visible:ring-[3px] focus-visible:ring-ring/50"

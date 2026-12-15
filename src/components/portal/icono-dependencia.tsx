@@ -1,4 +1,26 @@
-import { Building2, Droplets, HeartHandshake, Landmark, TrafficCone, type LucideIcon } from "lucide-react";
+import {
+  Briefcase,
+  Building2,
+  Droplets,
+  Eye,
+  FileSearch,
+  HardHat,
+  Headset,
+  HeartHandshake,
+  House,
+  Landmark,
+  Lightbulb,
+  Map as Mapa,
+  Palette,
+  Scale,
+  ScrollText,
+  TrafficCone,
+  Trophy,
+  Users,
+  Venus,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 
 const ICONOS: Record<string, LucideIcon> = {
   "tesoreria-municipal": Landmark,
@@ -6,6 +28,22 @@ const ICONOS: Record<string, LucideIcon> = {
   "ordenamiento-y-desarrollo-urbano": Building2,
   "seguridad-publica-transito": TrafficCone,
   "dif-hermosillo": HeartHandshake,
+  "energia-y-cambio-climatico": Zap,
+  "promotora-inmobiliaria": House,
+  "instituto-del-deporte": Trophy,
+  "inspeccion-y-vigilancia": Eye,
+  "servicios-publicos-municipales": Lightbulb,
+  "planeacion-urbana-y-movilidad": Mapa,
+  "sindicatura-municipal": Scale,
+  "secretaria-del-ayuntamiento": ScrollText,
+  "atencion-a-la-mujer": Venus,
+  "contraloria-municipal": FileSearch,
+  transparencia: FileSearch,
+  "participacion-ciudadana": Users,
+  "oficialia-mayor": Briefcase,
+  "cultura-y-arte": Palette,
+  "atencion-ciudadana": Headset,
+  "concertacion-obra-publica": HardHat,
 };
 
 /** Ícono representativo de cada dependencia (decorativo). */
