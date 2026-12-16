@@ -1,4 +1,4 @@
-// Verifica dist/: errores y violaciones de CSP, videos que se reproducen y se pausan, pasos, precarga,
+// Verifica dist/: errores y violaciones de CSP, videos en secuencia, guion sincronizado, precarga,
 // cuadros perdidos, movimiento reducido, respaldo MP4, versión ligera y ZIP sin red. Deja capturas en verificacion/capturas/.
 // Uso: node presentacion/scripts/verificar.mjs   (con dist/ servido en http://127.0.0.1:8090)
 import { execFileSync } from "node:child_process";
@@ -37,7 +37,7 @@ const estado = (p) => p.evaluate(() => {
   const s = document.querySelector(".slide.is-active");
   const vs = [...document.querySelectorAll("video")];
   return {
-    hash: location.hash, en: s.dataset.en, pasos: s.dataset.pasos,
+    hash: location.hash,
     sonando: vs.filter((v) => !v.paused).map((v) => v.dataset.clip),
     fuera: vs.filter((v) => !v.paused && !s.contains(v)).length,
     actuales: [...s.querySelectorAll("video")].map((v) => ({ clip: v.dataset.clip, t: v.currentTime, listo: v.readyState, src: v.currentSrc.split("/").pop() })),
@@ -45,41 +45,48 @@ const estado = (p) => p.evaluate(() => {
   };
 });
 
-// 1 ———— Recorrido completo a 1920×1080 con capturas de cada lámina y paso
+// 1 ———— Recorrido completo a 1920×1080: cada lámina, sus clips en secuencia y el guion sincronizado
 {
   const { ctx, p, errores } = await abrir(BASE + "#/1");
-  let n = 0, pasoVisto = 0, sonaron = new Set();
-  for (let guard = 0; guard < 40; guard++) {
+  const sonaron = new Set();
+  for (let i = 1; i <= 14; i++) {
+    if (i > 1) await p.keyboard.press("ArrowRight");
     await p.waitForTimeout(2600);
     const e = await estado(p);
-    n++;
-    await p.screenshot({ path: join(capturas, `${String(n).padStart(2, "0")}-${e.hash.slice(2)}-${e.en}.png`) });
-    if (e.actuales.length) {
-      const esperados = e.actuales.filter((v) => v.listo >= 2);
-      e.sonando.forEach((c) => sonaron.add(c));
-      ok(e.sonando.length >= 1 && e.actuales.some((v) => v.t > 0.5), `lámina ${e.hash} paso ${e.en}: reproduce ${e.sonando.join(", ") || "nada"} (${esperados.length}/${e.actuales.length} listos)`);
+    ok(e.hash === `#/${i}`, `una pulsación lleva a la lámina ${i} (${e.hash})`);
+    await p.screenshot({ path: join(capturas, `${String(i).padStart(2, "0")}.png`) });
+    ok(e.fuera === 0, `lámina ${i}: ningún video de otra lámina suena`);
+    if (!e.actuales.length) continue;
+    // Se observa la lámina el tiempo de todos sus clips: deben sonar en orden y encender cada línea del guion
+    const total = await p.evaluate(() => [...document.querySelectorAll(".slide.is-active video")].reduce((a, v) => a + (v.duration || 0), 0));
+    const vistos = new Set(), lineas = new Set(); let avance = 0;
+    const fin = Date.now() + (total + 3) * 1000;
+    while (Date.now() < fin) {
+      const r = await p.evaluate(() => {
+        const s = document.querySelector(".slide.is-active");
+        const li = [...s.querySelectorAll(".guion li")];
+        const k = li.findIndex((x) => x.classList.contains("activo"));
+        return { sonando: [...s.querySelectorAll("video")].filter((v) => !v.paused).map((v) => v.dataset.clip), activo: k, n: li.length, p: k >= 0 ? Number(li[k].style.getPropertyValue("--p")) : 0 };
+      });
+      r.sonando.forEach((c) => { vistos.add(c); sonaron.add(c); });
+      if (r.activo >= 0) lineas.add(r.activo);
+      avance = Math.max(avance, r.p);
+      if (vistos.size === e.actuales.length && lineas.size === r.n) break;
+      await p.waitForTimeout(400);
     }
-    ok(e.fuera === 0, `lámina ${e.hash} paso ${e.en}: ningún video de otra lámina suena`);
-    if (Number(e.en) > 0) pasoVisto++;
-    if (e.hash === "#/14") break;
-    await p.keyboard.press("ArrowRight");
+    const n = await p.evaluate(() => document.querySelectorAll(".slide.is-active .guion li").length);
+    ok(vistos.size === e.actuales.length, `lámina ${i}: suenan sus ${e.actuales.length} clips en secuencia (${[...vistos].join(", ")})`);
+    ok(lineas.size === n && avance > 0.2, `lámina ${i}: el guion enciende sus ${n} líneas al ritmo del video (${lineas.size}/${n})`);
   }
-  ok(pasoVisto === 6, `pasos dentro de láminas recorridos: ${pasoVisto} (se esperan 6)`);
   ok(sonaron.size === 11, `clips reproducidos en el recorrido: ${sonaron.size}/11`);
-  // Retroceso: al volver a una lámina con pasos se entra en su último paso
-  await p.evaluate(() => { location.hash = "#/6"; });
-  await p.waitForTimeout(300);
   await p.keyboard.press("ArrowLeft");
-  await p.waitForTimeout(900);
-  const atras = await estado(p);
-  ok(atras.hash === "#/5" && atras.en === "1", `retroceder entra al último paso (${atras.hash} paso ${atras.en})`);
+  await p.waitForTimeout(600);
+  ok((await estado(p)).hash === "#/13", "la flecha izquierda regresa una lámina");
   // Precarga: al estar en la 4, la 5 ya tiene preload=auto
   await p.evaluate(() => { location.hash = "#/4"; });
   await p.waitForTimeout(1500);
   const pre = await estado(p);
   ok(pre.precargados.includes("sol-texto"), "al entrar a la 4 se precarga el video de la 5");
-  ok(errores.length === 0, `sin errores de consola ni de CSP${errores.length ? ": " + errores.slice(0, 3).join(" | ") : ""}`);
-  errores.length = 0;
   ok(errores.length === 0, `sin errores de consola ni de CSP${errores.length ? ": " + errores.slice(0, 3).join(" | ") : ""}`);
   await ctx.close();
 }
@@ -116,7 +123,7 @@ for (const [w, h] of [[1920, 1080], [1280, 720], [1366, 768], [2560, 1440], [102
     const st = document.querySelector(".stage").getBoundingClientRect();
     return [...document.querySelectorAll(".slide.is-active *")].filter((el) => {
       const r = el.getBoundingClientRect();
-      return r.width && (r.right > st.right + 2 || r.bottom > st.bottom + 2);
+      return r.width && !el.closest(".resplandor, .paisaje") && (r.right > st.right + 2 || r.bottom > st.bottom + 2);
     }).map((el) => el.className.baseVal ?? el.className).slice(0, 3);
   });
   ok(fuera.length === 0, `${w}×${h}: nada se sale de la lámina 4${fuera.length ? " (" + fuera.join(", ") + ")" : ""}`);
@@ -133,10 +140,11 @@ for (const [w, h] of [[1920, 1080], [1280, 720], [1366, 768], [2560, 1440], [102
       const st = document.querySelector(".stage").getBoundingClientRect();
       return [...document.querySelectorAll(".slide.is-active *")].filter((el) => {
         const r = el.getBoundingClientRect();
-        return r.width && !el.matches(".aura") && (r.right > st.right + 2 || r.bottom > st.bottom + 2 || r.left < st.left - 2);
-      }).length;
+        // El resplandor y el paisaje son fondos que se extienden a propósito más allá del borde
+        return r.width && !el.closest(".resplandor, .paisaje") && (r.right > st.right + 2 || r.bottom > st.bottom + 2 || r.left < st.left - 2);
+      }).map((el) => el.className.baseVal ?? el.className).slice(0, 3);
     });
-    ok(fuera === 0, `lámina ${i}: sin desbordes`);
+    ok(fuera.length === 0, `lámina ${i}: sin desbordes${fuera.length ? " (" + fuera.join(", ") + ")" : ""}`);
   }
   await ctx.close();
 }
@@ -153,6 +161,8 @@ for (const [w, h] of [[1920, 1080], [1280, 720], [1366, 768], [2560, 1440], [102
   ok(e2.sonando.length === 1, "movimiento reducido: la tecla P reproduce el video");
   const anim = await p.evaluate(() => document.getAnimations().filter((a) => a.effect?.getComputedTiming().duration > 200).length);
   ok(anim === 0, `movimiento reducido: sin animaciones de más de 200 ms (${anim})`);
+  const guion = await p.evaluate(() => [...document.querySelectorAll(".slide.is-active .guion-t")].every((x) => getComputedStyle(x).opacity === "1"));
+  ok(guion, "movimiento reducido: el guion completo se lee sin depender del video");
   await p.screenshot({ path: join(capturas, "reducido-05.png") });
   ok(errores.length === 0, "movimiento reducido: sin errores");
   await ctx.close();

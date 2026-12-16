@@ -1,50 +1,59 @@
 # Verificación de la presentación
 
-Fecha: 2026-12-15T23:35:18.848Z · Chromium de Playwright sin interfaz · http://127.0.0.1:8090/
+Fecha: 2026-12-16T00:25:08.120Z · Chromium de Playwright sin interfaz · http://127.0.0.1:8090/
 
 ```
-✓ lámina #/1 paso 0: ningún video de otra lámina suena
-✓ lámina #/2 paso 0: ningún video de otra lámina suena
-✓ lámina #/3 paso 0: ningún video de otra lámina suena
-✓ lámina #/4 paso 0: reproduce cartel-qr (2/2 listos)
-✓ lámina #/4 paso 0: ningún video de otra lámina suena
-✓ lámina #/4 paso 1: reproduce ciudadania (2/2 listos)
-✓ lámina #/4 paso 1: ningún video de otra lámina suena
-✓ lámina #/5 paso 0: reproduce sol-texto (2/2 listos)
-✓ lámina #/5 paso 0: ningún video de otra lámina suena
-✓ lámina #/5 paso 1: reproduce sol-ia (2/2 listos)
-✓ lámina #/5 paso 1: ningún video de otra lámina suena
-✓ lámina #/6 paso 0: reproduce sol-archivo (2/2 listos)
-✓ lámina #/6 paso 0: ningún video de otra lámina suena
-✓ lámina #/6 paso 1: reproduce sol-completa (2/2 listos)
-✓ lámina #/6 paso 1: ningún video de otra lámina suena
-✓ lámina #/7 paso 0: reproduce sol-cobro (1/1 listos)
-✓ lámina #/7 paso 0: ningún video de otra lámina suena
-✓ lámina #/7 paso 1: reproduce sol-cobro (1/1 listos)
-✓ lámina #/7 paso 1: ningún video de otra lámina suena
-✓ lámina #/8 paso 0: reproduce datos (1/1 listos)
-✓ lámina #/8 paso 0: ningún video de otra lámina suena
-✓ lámina #/8 paso 1: reproduce datos (1/1 listos)
-✓ lámina #/8 paso 1: ningún video de otra lámina suena
-✓ lámina #/9 paso 0: reproduce coordinacion (1/1 listos)
-✓ lámina #/9 paso 0: ningún video de otra lámina suena
-✓ lámina #/10 paso 0: reproduce responsable (2/2 listos)
-✓ lámina #/10 paso 0: ningún video de otra lámina suena
-✓ lámina #/10 paso 1: reproduce validar (2/2 listos)
-✓ lámina #/10 paso 1: ningún video de otra lámina suena
-✓ lámina #/11 paso 0: ningún video de otra lámina suena
-✓ lámina #/12 paso 0: ningún video de otra lámina suena
-✓ lámina #/13 paso 0: ningún video de otra lámina suena
-✓ lámina #/14 paso 0: ningún video de otra lámina suena
-✓ pasos dentro de láminas recorridos: 6 (se esperan 6)
+✓ una pulsación lleva a la lámina 1 (#/1)
+✓ lámina 1: ningún video de otra lámina suena
+✓ una pulsación lleva a la lámina 2 (#/2)
+✓ lámina 2: ningún video de otra lámina suena
+✓ una pulsación lleva a la lámina 3 (#/3)
+✓ lámina 3: ningún video de otra lámina suena
+✓ una pulsación lleva a la lámina 4 (#/4)
+✓ lámina 4: ningún video de otra lámina suena
+✓ lámina 4: suenan sus 2 clips en secuencia (cartel-qr, ciudadania)
+✓ lámina 4: el guion enciende sus 4 líneas al ritmo del video (4/4)
+✓ una pulsación lleva a la lámina 5 (#/5)
+✓ lámina 5: ningún video de otra lámina suena
+✓ lámina 5: suenan sus 1 clips en secuencia (sol-texto)
+✓ lámina 5: el guion enciende sus 3 líneas al ritmo del video (3/3)
+✓ una pulsación lleva a la lámina 6 (#/6)
+✓ lámina 6: ningún video de otra lámina suena
+✓ lámina 6: suenan sus 1 clips en secuencia (sol-ia)
+✓ lámina 6: el guion enciende sus 3 líneas al ritmo del video (3/3)
+✓ una pulsación lleva a la lámina 7 (#/7)
+✓ lámina 7: ningún video de otra lámina suena
+✓ lámina 7: suenan sus 2 clips en secuencia (sol-archivo, sol-completa)
+✓ lámina 7: el guion enciende sus 3 líneas al ritmo del video (3/3)
+✓ una pulsación lleva a la lámina 8 (#/8)
+✓ lámina 8: ningún video de otra lámina suena
+✓ lámina 8: suenan sus 1 clips en secuencia (sol-cobro)
+✓ lámina 8: el guion enciende sus 3 líneas al ritmo del video (3/3)
+✓ una pulsación lleva a la lámina 9 (#/9)
+✓ lámina 9: ningún video de otra lámina suena
+✓ lámina 9: suenan sus 1 clips en secuencia (datos)
+✓ lámina 9: el guion enciende sus 3 líneas al ritmo del video (3/3)
+✓ una pulsación lleva a la lámina 10 (#/10)
+✓ lámina 10: ningún video de otra lámina suena
+✓ lámina 10: suenan sus 1 clips en secuencia (coordinacion)
+✓ lámina 10: el guion enciende sus 3 líneas al ritmo del video (3/3)
+✓ una pulsación lleva a la lámina 11 (#/11)
+✓ lámina 11: ningún video de otra lámina suena
+✓ lámina 11: suenan sus 2 clips en secuencia (responsable, validar)
+✓ lámina 11: el guion enciende sus 3 líneas al ritmo del video (3/3)
+✓ una pulsación lleva a la lámina 12 (#/12)
+✓ lámina 12: ningún video de otra lámina suena
+✓ una pulsación lleva a la lámina 13 (#/13)
+✓ lámina 13: ningún video de otra lámina suena
+✓ una pulsación lleva a la lámina 14 (#/14)
+✓ lámina 14: ningún video de otra lámina suena
 ✓ clips reproducidos en el recorrido: 11/11
-✓ retroceder entra al último paso (#/5 paso 1)
+✓ la flecha izquierda regresa una lámina
 ✓ al entrar a la 4 se precarga el video de la 5
 ✓ sin errores de consola ni de CSP
-✓ sin errores de consola ni de CSP
-  con GPU: 71 de 1050 cuadros pasaron de 50 ms (máximo 300 ms); tareas largas del hilo principal: ninguna
+  con GPU: 92 de 831 cuadros pasaron de 50 ms (máximo 250 ms); tareas largas del hilo principal: ninguna
 ✓ sin tareas de más de 100 ms en el hilo principal durante el recorrido
-  por software: 80 de 933 cuadros pasaron de 50 ms (máximo 133 ms); tareas largas del hilo principal: ninguna
+  por software: 69 de 754 cuadros pasaron de 50 ms (máximo 167 ms); tareas largas del hilo principal: ninguna
 ✓ 1920×1080: el escenario 16:9 cabe (1920×1080)
 ✓ 1920×1080: nada se sale de la lámina 4
 ✓ 1280×720: el escenario 16:9 cabe (1280×720)
@@ -72,8 +81,9 @@ Fecha: 2026-12-15T23:35:18.848Z · Chromium de Playwright sin interfaz · http:/
 ✓ movimiento reducido: los videos no arrancan solos
 ✓ movimiento reducido: la tecla P reproduce el video
 ✓ movimiento reducido: sin animaciones de más de 200 ms (0)
+✓ movimiento reducido: el guion completo se lee sin depender del video
 ✓ movimiento reducido: sin errores
-✓ respaldo MP4: reproduce datos.mp4
+✓ respaldo MP4: reproduce sol-cobro.mp4
 ✓ ZIP sin red (file://): reproduce sol-texto
 ✓ ZIP sin red: sin errores
 ✓ ligera sin red: 11/11 fotogramas cargados
