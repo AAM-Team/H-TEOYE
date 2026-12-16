@@ -41,26 +41,35 @@ function camara(puntos = [[0, 0.5, 0.5, 1]]) {
 for (const [nombre, t] of Object.entries(tomas)) {
   if (pedidas.length && !pedidas.includes(nombre)) continue;
   const fuente = join(crudos, `${nombre}.webm`);
+  // Tramos: [desde, hasta, velocidad] en segundos del video crudo. Si no hay, un solo tramo con desde/hasta/velocidad.
+  const tramos = t.tramos || [[t.desde, t.hasta, t.velocidad]];
+  // Convierte un segundo del video crudo al segundo del clip final
+  const aFinal = (x) => { let f = 0; for (const [a, b, v] of tramos) { if (x <= a) break; f += (Math.min(x, b) - a) / v; } return +f.toFixed(3); };
+  const puntos = t.camaraCruda ? t.camaraCruda.map(([x, ...r]) => [aFinal(x), ...r]) : t.camara;
   // Teléfono: Playwright deja el área útil (390×844) en la esquina de un lienzo 780×1688; se recorta.
   // Escritorio: cámara virtual (zoom y paneo suaves) a 1600×900; se escala primero a 4K para que el paneo no tiemble.
-  const escala = t.movil ? "crop=390:844:0:0,scale=540:-2:flags=lanczos" : camara(t.camara);
-  const filtro = `trim=start=${t.desde}:end=${t.hasta},setpts=(PTS-STARTPTS)/${t.velocidad},fps=30,${escala},format=yuv420p`;
+  const escala = t.movil ? "crop=390:844:0:0,scale=540:-2:flags=lanczos" : camara(puntos);
+  const cortes = tramos.map(([a, b, v], k) => `[c${k}]trim=start=${a}:end=${b},setpts=(PTS-STARTPTS)/${v}[s${k}]`).join(";");
+  const filtro = `[0:v]split=${tramos.length}${tramos.map((_, k) => `[c${k}]`).join("")};${cortes};${tramos.map((_, k) => `[s${k}]`).join("")}concat=n=${tramos.length}:v=1:a=0,fps=30,${escala},format=yuv420p[v]`;
   const webm = join(salida, `${nombre}.webm`);
   const mp4 = join(salida, `${nombre}.mp4`);
   const poster = join(salida, `${nombre}.webp`);
   // VP9 en dos pasadas con calidad constante limitada; H.264 con CRF y faststart para que empiece a reproducir pronto.
-  const vp9 = ["-i", fuente, "-vf", filtro, "-an", "-c:v", "libvpx-vp9", "-b:v", "850k", "-maxrate", "1400k", "-crf", "36", "-row-mt", "1", "-deadline", "good", "-cpu-used", "2"];
+  const vp9 = ["-i", fuente, "-filter_complex", filtro, "-map", "[v]", "-an", "-c:v", "libvpx-vp9", "-b:v", "850k", "-maxrate", "1400k", "-crf", "36", "-row-mt", "1", "-deadline", "good", "-cpu-used", "2"];
   ff([...vp9, "-pass", "1", "-passlogfile", `/tmp/vp9-${nombre}`, "-f", "webm", "/dev/null"]);
   ff([...vp9, "-pass", "2", "-passlogfile", `/tmp/vp9-${nombre}`, webm]);
-  ff(["-i", fuente, "-vf", filtro, "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-maxrate", "2200k", "-bufsize", "4400k", "-profile:v", "high", "-movflags", "+faststart", mp4]);
+  ff(["-i", fuente, "-filter_complex", filtro, "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-maxrate", "2200k", "-bufsize", "4400k", "-profile:v", "high", "-movflags", "+faststart", mp4]);
   const duracion = +execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp4]).toString();
   const seg = t.poster < 0 ? Math.max(0, duracion + t.poster) : t.poster;
   ff(["-ss", seg.toFixed(2), "-i", mp4, "-frames:v", "1", "-c:v", "libwebp", "-quality", "82", poster]);
   const pesos = { webm: (await stat(webm)).size, mp4: (await stat(mp4)).size, poster: (await stat(poster)).size };
   const excede = Object.entries(pesos).filter(([k, v]) => k !== "poster" && v > TOPE);
   if (excede.length) fallos++;
-  manifiesto[nombre] = { duracion: +duracion.toFixed(2), velocidad: t.velocidad, entorno: t.entorno, movil: !!t.movil, pesos };
-  console.log(`${excede.length ? "✗" : "✓"} ${nombre.padEnd(13)} ${duracion.toFixed(1).padStart(5)} s ×${t.velocidad}  webm ${(pesos.webm / 1e6).toFixed(2)} MB  mp4 ${(pesos.mp4 / 1e6).toFixed(2)} MB  póster ${(pesos.poster / 1e3).toFixed(0)} KB`);
+  // Marcas de la grabación (abierto, enviada, respuesta…) en segundos del clip final, para sincronizar la lámina
+  const crudas = JSON.parse(await readFile(join(crudos, `${nombre}.marcas.json`), "utf8").catch(() => "{}"));
+  const marcas = Object.fromEntries(Object.entries(crudas).map(([m, x]) => [m, Math.min(aFinal(x), +duracion.toFixed(2))]).filter(([, x]) => x > 0));
+  manifiesto[nombre] = { duracion: +duracion.toFixed(2), velocidad: t.velocidad ?? null, entorno: t.entorno, movil: !!t.movil, marcas, pesos };
+  console.log(`${excede.length ? "✗" : "✓"} ${nombre.padEnd(13)} ${duracion.toFixed(1).padStart(5)} s ×${t.velocidad ?? "var"}  webm ${(pesos.webm / 1e6).toFixed(2)} MB  mp4 ${(pesos.mp4 / 1e6).toFixed(2)} MB  póster ${(pesos.poster / 1e3).toFixed(0)} KB`);
 }
 await writeFile(manifiestoRuta, JSON.stringify(manifiesto, null, 2));
 const total = Object.values(manifiesto).reduce((s, m) => s + m.pesos.webm + m.pesos.mp4 + m.pesos.poster, 0);
