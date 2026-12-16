@@ -8,9 +8,11 @@ ciudadana»).
 **Sitio:** <https://h-teoye.amplify.app> (AWS Amplify, producción) · vista previa: <https://preview-3i5o--h-teoye.amplify.app>.
 Ambos tienen **datos demostrativos** marcados como tales.
 
+**Presentación:** <https://wfj6lcz2yhbcq4a4u6m6ol6xzy0ywwns.lambda-url.us-east-2.on.aws/#/1>
+
 > H-TEOYE es un proyecto ciudadano independiente: no es un servicio oficial del Ayuntamiento. Las cifras pueden
 > incluir datos demostrativos, siempre marcados como tales. El logotipo del H. Ayuntamiento (`public/marca/`) se
-> muestra con permiso del hackathon; retíralo si el proyecto se usa fuera de ese contexto.
+> muestra con permiso del hackathon.
 
 ## Contenido
 
