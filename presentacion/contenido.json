@@ -8,19 +8,17 @@
       "id": "logro",
       "titulo": "Tercer lugar",
       "textos": {
-        "lugar": "Tercer",
-        "lugarSufijo": "lugar",
-        "evento": "Hackathon de Innovación por la|Transparencia y Anticorrupción",
-        "pase": "Pase Fast Track al Programa de Incubación Empresarial",
-        "organiza": "Organizado por el H. Ayuntamiento de Hermosillo en colaboración con la Universidad Kino"
+        "evento": "Hackathon de Innovación por la Transparencia y Anticorrupción",
+        "pase": "Y un pase Fast Track al Programa de Incubación Empresarial.",
+        "organiza": "Convocado por el H. Ayuntamiento de Hermosillo en colaboración con la Universidad Kino."
       }
     },
     {
       "id": "reto",
-      "titulo": "¿Cómo convertir la opinión|ciudadana en mejoras?",
+      "titulo": "¿Cómo convertir la opinión ciudadana en mejoras reales?",
       "textos": {
-        "reto": "Reto 2 · Evaluación de la calidad en la atención ciudadana",
-        "equipoTitulo": "Equipo",
+        "reto": "Reto 2: evaluación de la calidad en la atención ciudadana",
+        "equipoTitulo": "El equipo",
         "equipo": [
           "Daniel Alvarez",
           "David Ayala",
@@ -32,199 +30,332 @@
     },
     {
       "id": "idea",
-      "titulo": "La opinión ciudadana,|convertida en indicadores.",
+      "titulo": "De una calificación a una mejora pública.",
       "textos": {
-        "pasos": [
+        "actos": [
           {
-            "t": "Opinión anónima",
-            "d": "Sin cuenta. Sólo el folio del trámite."
+            "t": "La ciudadanía califica",
+            "d": "Con el folio de su trámite, sin cuenta y sin nombre."
           },
           {
-            "t": "Indicadores",
-            "d": "Por dependencia y por trámite."
+            "t": "El municipio mide",
+            "d": "Indicadores por dependencia y por trámite, a la vista de todos."
           },
           {
-            "t": "Acciones de mejora",
-            "d": "Registradas y validadas en el panel."
+            "t": "La dependencia responde",
+            "d": "Acciones de mejora con validación y seguimiento público."
           }
+        ],
+        "dimensiones": [
+          "Trato",
+          "Claridad",
+          "Facilidad",
+          "Rapidez",
+          "Satisfacción"
+        ],
+        "accion": "Turnos visibles en ventanilla",
+        "estados": [
+          "Registrada",
+          "Validada",
+          "Publicada"
         ]
       }
     },
     {
       "id": "ciudadania",
-      "titulo": "Del cartel en ventanilla a la encuesta.",
+      "titulo": "Un QR en cada ventanilla. Dos minutos para opinar.",
       "textos": {
         "clips": [
           "cartel-qr",
           "ciudadania"
         ],
-        "puntos": [
-          "Cada trámite tiene su cartel con QR.",
-          "Sin cuenta: folio, modalidad y cinco calificaciones."
+        "guion": [
+          {
+            "clip": "cartel-qr",
+            "t": 0,
+            "texto": "Cada trámite tiene su propio cartel con código QR, listo para imprimir."
+          },
+          {
+            "clip": "ciudadania",
+            "t": 0,
+            "texto": "Sin cuenta ni datos personales: basta el folio del trámite."
+          },
+          {
+            "clip": "ciudadania",
+            "t": 3.6,
+            "texto": "Cinco aspectos de la atención, de una a cinco estrellas."
+          },
+          {
+            "clip": "ciudadania",
+            "t": 10.4,
+            "texto": "Al enviarla, ya cuenta en los indicadores públicos."
+          }
         ]
       }
     },
     {
       "id": "sol",
-      "titulo": "Sol responde con la ficha oficial.",
+      "titulo": "Sol responde con la información oficial.",
       "textos": {
         "clips": [
-          "sol-texto",
+          "sol-texto"
+        ],
+        "guion": [
+          {
+            "clip": "sol-texto",
+            "t": 0,
+            "texto": "Se le pregunta como se le preguntaría a una persona."
+          },
+          {
+            "clip": "sol-texto",
+            "marca": "respuesta",
+            "texto": "Responde en 32 milisegundos con el costo que publica el Ayuntamiento."
+          },
+          {
+            "clip": "sol-texto",
+            "marca": "lectura-inicio",
+            "texto": "Cita la ficha oficial y la fecha de consulta, y lleva a evaluar el trámite."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sol-ia",
+      "titulo": "Ante una pregunta abierta, responde con IA.",
+      "textos": {
+        "clips": [
           "sol-ia"
         ],
-        "puntos": [
-          "Costos y requisitos, directo del catálogo y sin IA.",
-          "Preguntas abiertas: responde la IA y cita trámites del catálogo."
+        "guion": [
+          {
+            "clip": "sol-ia",
+            "t": 0,
+            "texto": "Una necesidad cotidiana, sin conocer el nombre del trámite."
+          },
+          {
+            "clip": "sol-ia",
+            "marca": "respuesta",
+            "texto": "Identifica los permisos que aplican y enlista sus requisitos."
+          },
+          {
+            "clip": "sol-ia",
+            "marca": "lectura-inicio",
+            "delta": 5,
+            "texto": "Cada cifra se contrasta con la ficha oficial antes de mostrarse."
+          }
         ]
       }
     },
     {
       "id": "sol-foto",
-      "titulo": "También lee fotos y habla.",
+      "titulo": "Entiende fotografías y lee sus respuestas en voz alta.",
       "textos": {
         "clips": [
           "sol-archivo",
           "sol-completa"
         ],
-        "puntos": [
-          "Una foto o un PDF: reconoce el trámite. No se guarda.",
-          "Pantalla completa y lectura en voz alta."
+        "guion": [
+          {
+            "clip": "sol-archivo",
+            "t": 0,
+            "texto": "Basta una foto o un PDF del aviso para identificar el trámite."
+          },
+          {
+            "clip": "sol-archivo",
+            "marca": "respuesta",
+            "texto": "El archivo se analiza sin guardarse y sin sus metadatos."
+          },
+          {
+            "clip": "sol-completa",
+            "t": 0,
+            "texto": "Si la pregunta es ambigua, ofrece opciones; con un toque, lee la respuesta."
+          }
         ]
       }
     },
     {
       "id": "cobro",
-      "titulo": "¿Te pidieron dinero extra?",
+      "titulo": "Si alguien pide dinero extra, Sol orienta a denunciar.",
       "textos": {
         "clips": [
           "sol-cobro"
         ],
-        "puntos": [
-          "Sol lleva al canal oficial de denuncias.",
-          "La encuesta registra el pago no oficial, sin nombre."
+        "guion": [
+          {
+            "clip": "sol-cobro",
+            "t": 0,
+            "texto": "La persona relata un cobro fuera de lo oficial."
+          },
+          {
+            "clip": "sol-cobro",
+            "marca": "lectura-inicio",
+            "texto": "Sol remite al canal oficial de denuncias y compara con el costo publicado."
+          },
+          {
+            "clip": "sol-cobro",
+            "marca": "pago Sí marcado: true",
+            "texto": "La evaluación registra el cobro indebido, de forma anónima."
+          }
         ]
       }
     },
     {
       "id": "datos",
-      "titulo": "Datos abiertos, sin datos personales.",
+      "titulo": "Resultados públicos, para toda la ciudad.",
       "textos": {
         "clips": [
           "datos"
         ],
-        "puntos": [
-          "Descarga en CSV y JSON, con licencia ODbL.",
-          "Sin folio, hora ni IP."
+        "guion": [
+          {
+            "clip": "datos",
+            "t": 0,
+            "texto": "Cada dependencia, ordenada por la satisfacción de quienes la visitaron."
+          },
+          {
+            "clip": "datos",
+            "t": 4.6,
+            "texto": "El detalle llega hasta cada trámite."
+          },
+          {
+            "clip": "datos",
+            "t": 8.4,
+            "texto": "Los datos abiertos están disponibles para periodistas, academia y sociedad civil."
+          }
         ]
       }
     },
     {
       "id": "coordinacion",
-      "titulo": "Cada rol ve lo que le toca.",
+      "titulo": "Un panel para quienes pueden mejorar el servicio.",
       "textos": {
         "clips": [
           "coordinacion"
         ],
-        "roles": [
+        "guion": [
           {
-            "nombre": "Coordinación general",
-            "detalle": "Todo el municipio y la bitácora"
+            "clip": "coordinacion",
+            "t": 0,
+            "texto": "Prioridades claras: los trámites peor calificados, primero."
           },
           {
-            "nombre": "Responsable",
-            "detalle": "Modera y valida en su dependencia"
+            "clip": "coordinacion",
+            "t": 6.6,
+            "texto": "Una bitácora registra cada movimiento del panel."
           },
           {
-            "nombre": "Enlace",
-            "detalle": "Registra, sin moderar ni validar"
+            "clip": "coordinacion",
+            "t": 10.4,
+            "texto": "Y muestra qué pregunta la ciudadanía que el catálogo aún no responde."
           }
         ]
       }
     },
     {
       "id": "mejora",
-      "titulo": "Otra persona valida cada mejora.",
+      "titulo": "Ninguna mejora se publica sin una segunda validación.",
       "textos": {
         "clips": [
           "responsable",
           "validar"
         ],
-        "puntos": [
-          "El responsable registra la acción.",
-          "Otra cuenta la valida y la publica en «Mejoras»."
+        "guion": [
+          {
+            "clip": "responsable",
+            "t": 0,
+            "texto": "La persona responsable modera los comentarios de su dependencia."
+          },
+          {
+            "clip": "responsable",
+            "t": 4.4,
+            "texto": "Registra la acción de mejora que se compromete a cumplir."
+          },
+          {
+            "clip": "validar",
+            "t": 0,
+            "texto": "Una segunda cuenta la valida y la publica en «Mejoras en marcha»."
+          }
         ]
       }
     },
     {
       "id": "kiro",
-      "titulo": "Lo construimos con Kiro.",
+      "titulo": "Una noche con Kiro: del prototipo a producción.",
       "textos": {
-        "usos": [
+        "inicio": "22:56",
+        "fin": "07:36",
+        "duracion": "8 h 40 min",
+        "commits": "66",
+        "commitsTexto": "commits hasta la puesta en producción",
+        "hitos": [
           {
-            "t": "Chat",
-            "d": "El agente trabaja dentro del repositorio: lee el código, ejecuta comandos y propone cambios."
+            "h": "22:56",
+            "t": "Entorno local y línea base"
           },
           {
-            "t": "Skills",
-            "d": "Instrucciones en un SKILL.md que el agente carga según la tarea, como aws-amplify."
+            "h": "00:01",
+            "t": "Catálogo completo: 196 trámites"
+          },
+          {
+            "h": "03:00",
+            "t": "Sol responde sin IA y verifica cifras"
+          },
+          {
+            "h": "04:11",
+            "t": "Voz, fotos y PDF"
+          },
+          {
+            "h": "04:41",
+            "t": "Examen de 129 preguntas"
+          },
+          {
+            "h": "05:45",
+            "t": "Despliegue en AWS Amplify"
+          },
+          {
+            "h": "07:36",
+            "t": "Producción en línea"
           }
         ],
-        "ejemplo": "Ejemplo: esta presentación",
-        "pasos": [
-          "Grabó el sitio publicado con Playwright.",
-          "Contrastó cada afirmación sobre Amplify con la skill aws-amplify.",
-          "Funciona sin internet, desde un ZIP."
-        ]
+        "como": "Con el agente de Kiro trabajando dentro del repositorio y la skill aws-amplify."
       }
     },
     {
-      "id": "arquitectura",
-      "titulo": "Arquitectura en AWS Amplify.",
+      "id": "amplify",
+      "titulo": "En producción con AWS Amplify.",
       "textos": {
-        "persona": "Persona",
-        "personaDetalle": "Navegador o celular",
-        "amplify": "AWS Amplify Gen 3",
-        "region": "us-east-2",
+        "persona": "Ciudadanía",
         "cdn": "CloudFront",
         "cdnDetalle": "Firewall administrado",
         "computo": "Next.js 16",
         "computoDetalle": "Cómputo administrado",
         "db": "PostgreSQL",
-        "dbDetalle": "Administrado, con RLS",
-        "gemini": "Gemini",
-        "geminiDetalle": "Servicio externo",
-        "nota1": "La base se conecta con un token de AWS Sign-In, sin contraseña guardada."
-      }
-    },
-    {
-      "id": "amplify",
-      "titulo": "Lo que aprendimos con Amplify.",
-      "textos": {
-        "items": [
+        "dbDetalle": "Con seguridad por fila",
+        "ia": "Gemini",
+        "iaDetalle": "Servicio externo",
+        "region": "us-east-2",
+        "datos": [
           {
-            "t": "Un comando despliega todo",
-            "codigo": "aws amplifygen3 deploy",
             "cifra": "2 min 28 s",
-            "d": "Último despliegue a producción, con 1 min 29 s de compilación."
+            "t": "Despliegue completo a producción con un solo comando."
           },
           {
-            "t": "Cada rama, su propia base",
-            "d": "preview y production no comparten datos."
+            "cifra": "1 rama, 1 base",
+            "t": "Cada entorno trabaja con su propia base de datos."
           },
           {
-            "t": "El rollback no toca la base",
-            "d": "Mueve sólo la URL. Antes de migrar, respaldo con db dump."
+            "cifra": "0 contraseñas",
+            "t": "La aplicación se conecta a la base con credenciales temporales de AWS."
           }
         ]
       }
     },
     {
       "id": "cierre",
-      "titulo": "Pruébalo.",
+      "titulo": "Pruébalo hoy.",
       "textos": {
-        "demo": "El sitio muestra datos demostrativos.",
-        "sigue": "Lo que sigue",
-        "sigue1": "Programa de Incubación Empresarial, con el pase Fast Track.",
+        "demo": "El sitio muestra datos de demostración.",
+        "sigue": "Lo que sigue: el Programa de Incubación Empresarial, con el pase Fast Track.",
         "gracias": "Gracias."
       }
     }

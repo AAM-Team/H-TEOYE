@@ -55,7 +55,7 @@ const descripciones = {
   "sol-texto": "Grabación: Sol responde el costo del permiso de carga y descarga con la ficha oficial",
   "sol-ia": "Grabación: Sol responde con IA qué trámite se necesita para vender elotes en la calle",
   "sol-archivo": "Grabación: se adjunta la foto de un aviso y Sol reconoce el trámite",
-  "sol-completa": "Grabación: Sol en pantalla completa y el botón Escuchar",
+  "sol-completa": "Grabación: Sol ofrece opciones para la licencia de funcionamiento y lee la respuesta en voz alta",
   "sol-cobro": "Grabación: Sol orienta sobre un cobro indebido y abre la encuesta con el pago no oficial marcado",
   datos: "Grabación: el tablero público, el filtro de Agua de Hermosillo y la descarga en CSV y JSON",
   coordinacion: "Grabación: el panel de coordinación general, con prioridades, bitácora y vista del asistente",
@@ -66,6 +66,14 @@ const clips = contenido.laminas.flatMap((l) => l.textos.clips || []);
 for (const c of clips) if (!manifiesto[c]) fallas.push(`falta el clip ${c}: corre scripts/postproducir.mjs`);
 if (fallas.length) { console.error("✗ " + fallas.join("\n✗ ")); process.exit(1); }
 
+// El Cerro de la Campana: la ilustración del sitio (src/components/inicio/cerro.tsx), tomada de la página publicada.
+// Cada copia lleva sus propios id; los halos de las balizas parpadean.
+const cerroSvg = await leer("src/arte/cerro.svg");
+const cerro = (sufijo) => cerroSvg
+  .replace(/\sclass="[^"]*"/, ' class="cerro"')
+  .replace(/cc-/g, `cc${sufijo}-`)
+  .replace(/<circle([^>]*) r="7"([^>]*)>/g, '<circle class="baliza"$1 r="7"$2>');
+
 const posterDatos = {};
 for (const c of clips) posterDatos[c] = `data:image/webp;base64,${(await readFile(join(raiz, "media", `${c}.webp`))).toString("base64")}`;
 
@@ -75,7 +83,7 @@ const plantilla = await leer("src/plantilla.html");
 
 function construir(ligera) {
   const laminasHtml = renderLaminas(contenido, {
-    qrSitio, url, manifiesto, descripciones, ligera,
+    qrSitio, url, manifiesto, descripciones, ligera, cerro,
     poster: (c) => (ligera ? posterDatos[c] : `media/${c}.webp`),
   });
   const hashes = { script: hash(js), style: hash(css) };
@@ -97,10 +105,10 @@ function construir(ligera) {
   }
   if (/\{\{[A-Z_]+\}\}/.test(html)) fallas.push(`${v}: quedaron marcadores sin reemplazar`);
   if (/undefined|>null</.test(sinDatos(laminasHtml))) fallas.push(`${v}: un texto de contenido.json falta (aparece «undefined»)`);
-  if (/\sstyle="/i.test(html)) fallas.push(`${v}: hay atributos style="" (la CSP los bloquea)`);
+  { const k = html.search(/\sstyle="/i); if (k >= 0) fallas.push(`${v}: hay atributos style="" (la CSP los bloquea): …${html.slice(k - 120, k + 40)}…`); }
   const externos = html.match(/(?:src|href|poster)\s*=\s*"(?:https?:)?\/\/[^"]*"|url\(\s*["']?(?:https?:)?\/\/[^)]*\)|@import/gi);
   if (externos) fallas.push(`${v}: recursos externos: ${externos.slice(0, 3).join(", ")}`);
-  if (ligera && /<video|media\//.test(laminasHtml)) fallas.push("ligera: quedó un video o una ruta a media/");
+  if (ligera && /<video|"media\//.test(laminasHtml)) fallas.push("ligera: quedó un video o una ruta a media/");
   const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)];
   if (scripts.length !== 1 || scripts[0][1] !== js) fallas.push(`${v}: el script en línea no coincide con su hash`);
   return { html, csp, hashes };
@@ -113,7 +121,7 @@ for (const [, nombre, cuerpo] of css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{
 
 const completa = construir(false);
 const ligera = construir(true);
-const laminasN = (completa.html.match(/<section class="slide"/g) || []).length;
+const laminasN = (completa.html.match(/<section class="slide[ "]/g) || []).length;
 if (laminasN !== 14) fallas.push(`se esperaban 14 láminas y hay ${laminasN}`);
 if (fallas.length) { console.error("✗ " + fallas.join("\n✗ ")); process.exit(1); }
 
