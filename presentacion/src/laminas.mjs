@@ -43,8 +43,8 @@ const ico = {
   estrella: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" fill="currentColor"/></svg>`,
 };
 
-const seccion = (l, i, cuerpo, luz, clase = "") =>
-  `<section class="slide ${clase}" id="l-${l.id}" data-id="${l.id}" data-sol="${luz}" data-pasos="1" data-en="0" aria-roledescription="lámina" aria-label="${e(l.titulo)}">
+const seccion = (l, i, cuerpo, luz, clase = "", pasos = 1) =>
+  `<section class="slide ${clase}" id="l-${l.id}" data-id="${l.id}" data-sol="${luz}" data-pasos="${pasos}" data-en="0" aria-roledescription="lámina" aria-label="${e(l.titulo)}">
 <span class="folio" aria-hidden="true">${String(i).padStart(2, "0")}</span>
 ${cuerpo}
 </section>`;
@@ -76,7 +76,7 @@ function logro(l, r) {
 }
 
 // 2 ———— Reto y equipo
-function reto(l) {
+function reto(l, r) {
   const t = l.textos;
   const iniciales = (n) => n.split(" ").map((p) => p[0]).join("");
   return seccion(l, 2, `
@@ -85,7 +85,7 @@ function reto(l) {
   ${titular(l.titulo, "titular-xl", 3)}
   <div class="l2-equipo">
     <p class="l2-equipo-t ${f(14)}">${e(t.equipoTitulo)}</p>
-    <ul>${t.equipo.map((n, i) => `<li class="${f(15 + i * 2)}"><span class="avatar av${i % 3}" aria-hidden="true">${e(iniciales(n))}</span><span>${e(n)}</span></li>`).join("")}</ul>
+    <ul>${t.equipo.map((n, i) => `<li class="${f(15 + i * 2)}"><span class="avatar av${i % 3}" aria-hidden="true">${r.arte.fotos[n] ? `<img src="${r.arte.fotos[n]}" alt="">` : e(iniciales(n))}</span><span>${e(n)}</span></li>`).join("")}</ul>
   </div>
 </div>`, "1700,-100,1.3");
 }
@@ -183,48 +183,72 @@ function ciudadania(l, r) {
 const video = (n, luz, conSol = false) => (l, r) =>
   escena(l, n, luz, r, { conSol, dispositivo: navegador(l.textos.clips.map((c, k) => [c, k]), r) });
 
-// 12 ———— Una noche con Kiro: línea de tiempo real del repositorio
-function kiro(l) {
+// 12 ———— Kiro en acción: una línea luminosa de «Idea» a «Solución real»; las tarjetas entran una por pulsación
+// Marca de Kiro: la imagen del fantasma que dio el equipo (src/arte/kiro.png), sobre el violeta de su ícono.
+const kiroInsignia = (r) =>
+  `<span class="kiro-insignia" role="img" aria-label="Kiro"><img class="kiro-flota" src="${r.arte.kiro}" alt=""></span>`;
+const icono12 = {
+  rayo: `<svg viewBox="0 0 48 48" aria-hidden="true"><g class="i-chispas" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M38 9l4-4M40 18h5M8 37l-4 3M6 28H2"/></g><path class="i-rayo" d="M28 4 11 27h11l-3 17 17-24H25z" fill="currentColor"/></svg>`,
+  tareas: `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="6" width="10" height="10" rx="2.5"/><rect x="5" y="20" width="10" height="10" rx="2.5"/><rect x="5" y="34" width="10" height="10" rx="2.5"/><path d="M21 11h22M21 25h18M21 39h14"/><path class="i-chk i-chk1" d="m7.5 11 2.5 2.5 4-5"/><path class="i-chk i-chk2" d="m7.5 25 2.5 2.5 4-5"/><path class="i-chk i-chk3" d="m7.5 39 2.5 2.5 4-5"/></svg>`,
+  lupa: `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path class="i-codigo" d="M4 9h16M4 17h24M4 25h12M4 33h20M4 41h10"/><g class="i-lupa"><circle cx="31" cy="23" r="9"/><path d="m38 30 7 7"/></g></svg>`,
+  objetivo: `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><g class="i-anillos"><circle cx="22" cy="26" r="18"/><circle cx="22" cy="26" r="11"/></g><circle cx="22" cy="26" r="4" fill="currentColor" stroke="none"/><g class="i-flecha"><path d="M22 26 42 6"/><path d="M36 5h7v7"/></g></svg>`,
+};
+function kiro(l, r) {
   const t = l.textos;
-  const min = (h) => { const [a, b] = h.split(":").map(Number); return ((a < 12 ? a + 24 : a) * 60 + b); };
-  const t0 = min(t.inicio), t1 = min(t.fin);
-  const pos = (h) => ((min(h) - t0) / (t1 - t0));
   return seccion(l, 12, `
 <div class="marco l12">
-  ${titular(l.titulo, "", 1)}
-  <div class="noche-cifras">
-    <p class="${f(5)}"><span class="cifra">${e(t.duracion)}</span><span>de ${e(t.inicio)} a ${e(t.fin)}</span></p>
-    <p class="${f(7)}"><span class="cifra">${e(t.commits)}</span><span>${e(t.commitsTexto)}</span></p>
+  <div class="l12-cabeza">
+    <div>
+      ${titular(l.titulo, "titular-k", 1)}
+      <p class="l12-sub ${f(8)}">${e(t.subtitulo)}</p>
+    </div>
+    <div class="l12-kiro ${f(4)}">${kiroInsignia(r)}</div>
   </div>
-  <div class="linea-noche" role="list" aria-label="Hitos de la noche">
-    <span class="riel" aria-hidden="true"><span class="riel-luz"></span></span>
-    <span class="cometa" aria-hidden="true"></span>
-    ${t.hitos.map((x, i) => `<div role="listitem" class="hito h${i}${i % 2 ? " abajo" : ""}" data-x="${pos(x.h).toFixed(4)}"><span class="hito-punto" aria-hidden="true"></span><span class="hito-h">${e(x.h)}</span><span class="hito-t">${e(x.t)}</span></div>`).join("")}
+  <div class="ruta" aria-hidden="true">
+    <span class="ruta-ini ${f(10)}"><span class="ruta-chispa"></span><span class="ruta-et">${e(t.inicio)}</span></span>
+    <span class="ruta-riel"><span class="ruta-luz"></span><span class="ruta-viajero"><img src="${r.arte.kiro}" alt=""></span></span>
+    <span class="ruta-fin"><svg class="plataforma" viewBox="0 0 120 84"><rect x="2" y="2" width="116" height="80" rx="12" fill="#0f343a" stroke="#ffd43b" stroke-width="3"/><path d="M2 20h116" stroke="#ffd43b" stroke-width="3" opacity=".6"/><circle cx="14" cy="11" r="3" fill="#ef7900"/><circle cx="24" cy="11" r="3" fill="#ffd43b"/><circle cx="34" cy="11" r="3" fill="#4cc4bd"/>${solecito("plataforma-sol").replace("<svg ", '<svg x="38" y="28" width="44" height="44" ')}</svg><span class="ruta-et">${e(t.fin)}</span></span>
   </div>
-  <p class="l12-como ${f(60)}">${e(t.como)}</p>
-</div>`, "300,-150,1.3");
+  <ul class="ayudas">${t.tarjetas.map((x, i) => `<li class="ayuda" data-paso="${i + 1}"><span class="ayuda-ico ico-${x.ico}">${icono12[x.ico]}</span><h3>${e(x.t)}</h3><p>${e(x.d)}</p></li>`).join("")}</ul>
+</div>`, "300,-150,1.3", "", 5);
 }
 
-// 13 ———— En producción con AWS Amplify
-function amplify(l) {
+// 13 ———— AWS Amplify: el diagrama es el héroe; a su lado, las razones de una decisión práctica
+const awsMarca = () =>
+  `<svg class="aws-marca" viewBox="0 0 120 74" role="img" aria-label="AWS"><text x="60" y="40" text-anchor="middle" fill="#f6f1e7">aws</text><path d="M18 52c26 16 60 17 86 2" fill="none" stroke="#ff9900" stroke-width="6" stroke-linecap="round"/><path d="M95 47l11 6-4 11" fill="none" stroke="#ff9900" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const icono13 = {
+  cohete: `<svg viewBox="0 0 48 48" aria-hidden="true"><g class="i-cohete" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 4c8 6 11 15 9 26H15C13 19 16 10 24 4z"/><circle cx="24" cy="17" r="3.5"/><path d="m15 24-6 8 7 1M33 24l6 8-7 1"/></g><path class="i-llama" d="M19 34h10l-5 10z" fill="#ffa41b"/></svg>`,
+  capas: `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path class="i-capa i-capa1" d="m24 6 18 9-18 9-18-9z"/><path class="i-capa i-capa2" d="m6 24 18 9 18-9"/><path class="i-capa i-capa3" d="m6 33 18 9 18-9"/></svg>`,
+  engrane: `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor"><g class="i-engrane"><circle cx="24" cy="24" r="14" stroke-width="8" stroke-dasharray="5.5 5.5"/><circle cx="24" cy="24" r="10" stroke-width="3"/></g><circle cx="24" cy="24" r="3.5" fill="currentColor" stroke="none"/></svg>`,
+};
+function amplify(l, r) {
   const t = l.textos;
   const nodo = (x, y, w, titulo, detalle, clase, d) =>
-    `<g class="nodo ${clase} ${f(d)}"><rect x="${x}" y="${y}" width="${w}" height="150" rx="18"/><text class="nodo-t" x="${x + w / 2}" y="${y + 70}" text-anchor="middle">${e(titulo)}</text><text class="nodo-d" x="${x + w / 2}" y="${y + 112}" text-anchor="middle">${e(detalle)}</text></g>`;
+    `<g class="nodo ${clase} ${f(d)}"><rect x="${x}" y="${y}" width="${w}" height="150" rx="20"/><text class="nodo-t" x="${x + w / 2}" y="${y + 70}" text-anchor="middle">${e(titulo)}</text><text class="nodo-d" x="${x + w / 2}" y="${y + 112}" text-anchor="middle">${e(detalle)}</text></g>`;
   return seccion(l, 13, `
 <div class="marco l13">
-  ${titular(l.titulo, "", 1)}
-  <svg class="arq" viewBox="0 0 1680 420" role="img" aria-label="La ciudadanía llega a CloudFront, que pasa a Next.js en el cómputo de Amplify; Next.js consulta PostgreSQL administrado y llama a Gemini como servicio externo. Región us-east-2.">
-    <defs><marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 9 5 0 9" fill="none" stroke="#4cc4bd" stroke-width="1.6"/></marker></defs>
-    <g class="${f(3)}"><rect class="grupo" x="300" y="6" width="1060" height="408" rx="28"/><text class="grupo-t" x="336" y="392">AWS Amplify Gen 3</text><text class="grupo-r" x="336" y="346">${e(t.region)}</text></g>
-    <g class="lineas ${f(9)}"><path d="M262 120H330" marker-end="url(#flecha)"/><path d="M700 120H800" marker-end="url(#flecha)"/><path d="M1010 197V232" marker-end="url(#flecha)"/><path class="externa" d="M1222 120H1418" marker-end="url(#flecha)"/></g>
-    <g aria-hidden="true">${[0, 1, 2].map((k) => `<circle class="pk pk-a pk${k}" cx="130" cy="120" r="9"/><circle class="pk pk-b pk${k}" cx="1010" cy="120" r="9"/><circle class="pk pk-c pk${k}" cx="1010" cy="120" r="9"/>`).join("")}</g>
-    ${nodo(0, 45, 260, t.persona, "Navegador o celular", "n-persona", 2)}
-    ${nodo(334, 45, 366, t.cdn, t.cdnDetalle, "n-amp", 4)}
-    ${nodo(800, 45, 420, t.computo, t.computoDetalle, "n-amp", 6)}
-    ${nodo(800, 236, 420, t.db, t.dbDetalle, "n-amp", 8)}
-    ${nodo(1420, 45, 260, t.ia, t.iaDetalle, "n-ext", 10)}
-  </svg>
-  <div class="aws-datos">${t.datos.map((x, i) => `<div class="${f(16 + i * 3)}"><p class="cifra">${e(x.cifra)}</p><p>${e(x.t)}</p></div>`).join("")}</div>
+  ${titular(l.titulo, "titular-a", 1)}
+  <p class="l13-apoyo ${f(6)}">${e(t.apoyo)}</p>
+  <div class="l13-cuerpo">
+    <div class="l13-diagrama">
+      <svg class="arq" viewBox="0 0 1180 610" role="img" aria-label="La ciudadanía, desde el navegador o el celular, llega a CloudFront, que pasa a Next.js 16; Next.js consulta PostgreSQL y llama a Gemini como servicio externo. CloudFront, Next.js y PostgreSQL están dentro de AWS Amplify Gen 3, en us-east-2.">
+        <defs><marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 9 5 0 9" fill="none" stroke="#4cc4bd" stroke-width="1.6"/></marker><marker id="flecha-ext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 9 5 0 9" fill="none" stroke="#ffa41b" stroke-width="1.6"/></marker></defs>
+        <g class="${f(3)}"><rect class="grupo" x="300" y="190" width="878" height="418" rx="30"/><image class="grupo-logo" href="${r.arte.amplify}" x="334" y="452" width="76" height="76"/><text class="grupo-t" x="428" y="500">${e(t.grupo)}</text><text class="grupo-r" x="428" y="540">${e(t.region)}</text></g>
+        <g class="lineas ${f(9)}"><path d="M272 305H326" marker-end="url(#flecha)"/><path d="M632 305H846" marker-end="url(#flecha)"/><path d="M1000 382V446" marker-end="url(#flecha)"/><path class="externa" d="M1000 228V134" marker-end="url(#flecha-ext)"/></g>
+        <g aria-hidden="true">${[0, 1, 2].map((k) => `<circle class="pk pk-a pk${k}" cx="135" cy="305" r="10"/><circle class="pk pk-b pk${k}" cx="1000" cy="305" r="10"/><circle class="pk pk-c pk${k}" cx="1000" cy="305" r="10"/>`).join("")}</g>
+        ${nodo(0, 230, 270, t.persona, "Navegador o celular", "n-persona", 2)}
+        ${nodo(330, 230, 300, t.cdn, t.cdnDetalle, "n-amp", 4)}
+        ${nodo(850, 230, 300, t.computo, t.computoDetalle, "n-amp", 6)}
+        ${nodo(850, 450, 300, t.db, t.dbDetalle, "n-amp", 8)}
+        ${nodo(850, 0, 300, t.ia, t.iaDetalle, "n-ext", 10)}
+      </svg>
+      <p class="l13-cierre ${f(30)}">${e(t.cierre)}</p>
+    </div>
+    <div class="l13-razones">
+      <div class="l13-porque ${f(12)}">${awsMarca()}<h3>${e(t.porque)}</h3></div>
+      <ul>${t.razones.map((x, i) => `<li class="razon ${f(15 + i * 4)}"><span class="razon-ico ico-${x.ico}">${icono13[x.ico]}</span><h4>${e(x.t)}</h4><p>${e(x.d)}</p></li>`).join("")}</ul>
+    </div>
+  </div>
 </div>`, "1750,1000,1.2");
 }
 
@@ -254,9 +278,9 @@ function cierre(l, r, equipo) {
 export function renderLaminas(contenido, r) {
   const L = Object.fromEntries(contenido.laminas.map((l) => [l.id, l]));
   return [
-    logro(L.logro, r), reto(L.reto), idea(L.idea), ciudadania(L.ciudadania, r),
+    logro(L.logro, r), reto(L.reto, r), idea(L.idea), ciudadania(L.ciudadania, r),
     video(5, "1700,-120,1.1", true)(L.sol, r), video(6, "1750,200,1.2", true)(L["sol-ia"], r), video(7, "-100,900,1.1", true)(L["sol-foto"], r),
     video(8, "-200,200,1.1", true)(L.cobro, r), video(9, "-300,200,1.1")(L.datos, r), video(10, "1500,1100,1.1")(L.coordinacion, r),
-    video(11, "1600,-100,1.1")(L.mejora, r), kiro(L.kiro), amplify(L.amplify), cierre(L.cierre, r, L.reto.textos.equipo),
+    video(11, "1600,-100,1.1")(L.mejora, r), kiro(L.kiro, r), amplify(L.amplify, r), cierre(L.cierre, r, L.reto.textos.equipo),
   ].join("\n");
 }

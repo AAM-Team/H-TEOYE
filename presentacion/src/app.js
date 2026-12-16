@@ -100,8 +100,15 @@
   }
   const detener = (s) => s && videosDe(s).forEach((v) => v.pause());
 
+  // ———— Pasos dentro de una lámina (sólo la 12): cada pulsación muestra la tarjeta siguiente
+  const pasosDe = (s) => Number(s.dataset.pasos || 1);
+  function ponerPaso(s, n) {
+    s.dataset.en = String(n);
+    s.querySelectorAll("[data-paso]").forEach((el) => el.classList.toggle("visto", Number(el.dataset.paso) <= n));
+  }
+
   // ———— Navegación
-  function cambiar(i) {
+  function cambiar(i, atras = false) {
     const previa = laminas[actual];
     if (previa) {
       detener(previa);
@@ -116,6 +123,8 @@
     laminas.forEach((s, k) => { s.setAttribute("aria-hidden", String(k !== i)); s.inert = k !== i; });
     const s = laminas[i];
     s.classList.add("is-active");
+    // Con movimiento reducido, o al volver desde la lámina siguiente, se ve completa
+    ponerPaso(s, quieto() || atras ? pasosDe(s) - 1 : 0);
     const [x, y, z] = (s.dataset.sol || "1200,200,1").split(",");
     stage.style.setProperty("--sx", x + "px");
     stage.style.setProperty("--sy", y + "px");
@@ -127,16 +136,31 @@
     if (location.hash !== "#/" + (i + 1)) history.replaceState(null, "", "#/" + (i + 1));
     vivo.textContent = `Lámina ${i + 1} de ${laminas.length}: ${s.getAttribute("aria-label")}`;
   }
-  function ir(i) {
+  function ir(i, atras = false) {
     i = Math.max(0, Math.min(laminas.length - 1, i));
     if (i === actual) return;
     if (document.startViewTransition && !quieto() && actual >= 0) {
       raiz.dataset.vt = "1";
-      document.startViewTransition(() => cambiar(i));
-    } else cambiar(i);
+      document.startViewTransition(() => cambiar(i, atras));
+    } else cambiar(i, atras);
   }
-  const siguiente = () => ir(actual + 1);
-  const anterior = () => ir(actual - 1);
+  function siguiente() {
+    const s = laminas[actual];
+    const en = Number(s.dataset.en || 0);
+    if (en < pasosDe(s) - 1) {
+      ponerPaso(s, en + 1);
+      const h = s.querySelector(`[data-paso="${en + 1}"] h3`);
+      if (h) vivo.textContent = h.textContent;
+      return;
+    }
+    ir(actual + 1);
+  }
+  function anterior() {
+    const s = laminas[actual];
+    const en = Number(s.dataset.en || 0);
+    if (en > 0) { ponerPaso(s, en - 1); return; }
+    ir(actual - 1, true);
+  }
 
   function pantallaCompleta() {
     if (document.fullscreenElement) document.exitFullscreen?.();

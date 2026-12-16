@@ -74,6 +74,14 @@ const cerro = (sufijo) => cerroSvg
   .replace(/cc-/g, `cc${sufijo}-`)
   .replace(/<circle([^>]*) r="7"([^>]*)>/g, '<circle class="baliza"$1 r="7"$2>');
 
+// Imágenes de marca que dio el equipo (Kiro y AWS Amplify), incrustadas para que funcionen sin internet
+const imagen = async (nombre) => `data:image/png;base64,${(await readFile(join(raiz, "src", "arte", nombre))).toString("base64")}`;
+const arte = { kiro: await imagen("kiro.png"), amplify: await imagen("ampliflylogo.png") };
+// Fotos del equipo (src/arte/equipo/, recortadas a 240 × 240): una por persona, por el nombre sin acentos
+const slug = (n) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, "-");
+arte.fotos = {};
+for (const n of contenido.laminas.find((l) => l.id === "reto").textos.equipo)
+  arte.fotos[n] = `data:image/jpeg;base64,${(await readFile(join(raiz, "src", "arte", "equipo", `${slug(n)}.jpg`))).toString("base64")}`;
 const posterDatos = {};
 for (const c of clips) posterDatos[c] = `data:image/webp;base64,${(await readFile(join(raiz, "media", `${c}.webp`))).toString("base64")}`;
 
@@ -83,7 +91,7 @@ const plantilla = await leer("src/plantilla.html");
 
 function construir(ligera) {
   const laminasHtml = renderLaminas(contenido, {
-    qrSitio, url, manifiesto, descripciones, ligera, cerro,
+    qrSitio, url, manifiesto, descripciones, ligera, cerro, arte,
     poster: (c) => (ligera ? posterDatos[c] : `media/${c}.webp`),
   });
   const hashes = { script: hash(js), style: hash(css) };

@@ -109,7 +109,7 @@
           {
             "clip": "sol-texto",
             "marca": "respuesta",
-            "texto": "Responde en 32 milisegundos con el costo que publica el Ayuntamiento."
+            "texto": "Responde al instante con el costo que publica el Ayuntamiento."
           },
           {
             "clip": "sol-texto",
@@ -121,7 +121,7 @@
     },
     {
       "id": "sol-ia",
-      "titulo": "Ante una pregunta abierta, responde con IA.",
+      "titulo": "Pregunta con tus palabras; Sol encuentra el trámite.",
       "textos": {
         "clips": [
           "sol-ia"
@@ -280,49 +280,38 @@
     },
     {
       "id": "kiro",
-      "titulo": "Una noche con Kiro: del prototipo a producción.",
+      "titulo": "Kiro en acción: de una idea a una solución real",
       "textos": {
-        "inicio": "22:56",
-        "fin": "07:36",
-        "duracion": "8 h 40 min",
-        "commits": "66",
-        "commitsTexto": "commits hasta la puesta en producción",
-        "hitos": [
+        "subtitulo": "¿Cómo nos ayudó Kiro?",
+        "inicio": "Idea",
+        "fin": "Solución real",
+        "tarjetas": [
           {
-            "h": "22:56",
-            "t": "Entorno local y línea base"
+            "ico": "rayo",
+            "t": "Agilizó el desarrollo",
+            "d": "Facilitó implementar funcionalidades y generar código."
           },
           {
-            "h": "00:01",
-            "t": "Catálogo completo: 196 trámites"
+            "ico": "tareas",
+            "t": "Apoyó la planificación",
+            "d": "Nos ayudó a estructurar tareas y componentes."
           },
           {
-            "h": "03:00",
-            "t": "Sol responde sin IA y verifica cifras"
+            "ico": "lupa",
+            "t": "Facilitó resolver problemas",
+            "d": "Analizó el código con nosotros hasta dar con soluciones."
           },
           {
-            "h": "04:11",
-            "t": "Voz, fotos y PDF"
-          },
-          {
-            "h": "04:41",
-            "t": "Examen de 129 preguntas"
-          },
-          {
-            "h": "05:45",
-            "t": "Despliegue en AWS Amplify"
-          },
-          {
-            "h": "07:36",
-            "t": "Producción en línea"
+            "ico": "objetivo",
+            "t": "Impulsó la productividad",
+            "d": "Nos concentramos en la lógica y los objetivos."
           }
-        ],
-        "como": "Con el agente de Kiro trabajando dentro del repositorio y la skill aws-amplify."
+        ]
       }
     },
     {
       "id": "amplify",
-      "titulo": "En producción con AWS Amplify.",
+      "titulo": "AWS Amplify: del desarrollo al despliegue",
       "textos": {
         "persona": "Ciudadanía",
         "cdn": "CloudFront",
@@ -334,20 +323,27 @@
         "ia": "Gemini",
         "iaDetalle": "Servicio externo",
         "region": "us-east-2",
-        "datos": [
+        "apoyo": "AWS Amplify nos permitió llevar nuestra aplicación de un entorno de desarrollo a una plataforma accesible en internet.",
+        "grupo": "AWS Amplify Gen 3",
+        "porque": "¿Por qué elegimos Amplify?",
+        "razones": [
           {
-            "cifra": "2 min 28 s",
-            "t": "Despliegue completo a producción con un solo comando."
+            "ico": "cohete",
+            "t": "Teníamos que llegar rápido",
+            "d": "Un prototipo de hackathon, con poco equipo y poco tiempo."
           },
           {
-            "cifra": "1 rama, 1 base",
-            "t": "Cada entorno trabaja con su propia base de datos."
+            "ico": "capas",
+            "t": "Todo en un solo lugar",
+            "d": "Hosting, base de datos y entornos de prueba y producción juntos."
           },
           {
-            "cifra": "0 contraseñas",
-            "t": "La aplicación se conecta a la base con credenciales temporales de AWS."
+            "ico": "engrane",
+            "t": "Menos cosas que operar",
+            "d": "Sin servidores ni redes que mantener."
           }
-        ]
+        ],
+        "cierre": "Otras opciones, como contenedores (ECS) o funciones (Lambda), dan más control, pero había que armar más piezas. Si la plataforma crece, podemos evolucionar hacia ellas."
       }
     },
     {
