@@ -2,7 +2,7 @@
 // Producción para lo que sólo lee y para el panel; preview para lo que crea evaluaciones (no quedan marcadas como demo).
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { SITIO, clic, crudos, escribir, grabar, pausa, sesion } from "./comun.mjs";
+import { SITIO, clic, crudos, escribir, grabar, leerRespuesta, pausa, sesion } from "./comun.mjs";
 
 const PREVIEW = "https://preview-3i5o--h-teoye.amplify.app";
 const meta = {};
@@ -14,21 +14,31 @@ const escucharMeta = (p, nombre) =>
     for (const l of t.split("\n")) if (l.includes('"t":"meta"')) (meta[nombre] ||= []).push(JSON.parse(l.replace(/^data:\s*/, "")));
   });
 
-async function abrirSol(p) {
+async function abrirSol(p, { completa = false, marca } = {}) {
   await clic(p, p.getByRole("button", { name: /Abrir asistente/ }));
   await p.getByRole("dialog", { name: /Sol/ }).waitFor();
+  marca?.("abierto");
   await pausa(p, 900);
+  if (completa) {
+    await clic(p, p.getByRole("button", { name: "Pantalla completa" }));
+    await pausa(p, 900);
+    marca?.("pantalla completa");
+  }
 }
-async function preguntar(p, texto) {
+async function preguntar(p, texto, marca) {
   const caja = p.getByRole("textbox", { name: "Escribe tu pregunta" });
   await clic(p, caja, { espera: 250 });
   await escribir(caja, texto, 45);
   await pausa(p, 400);
   const antes = await p.getByText("¿Te sirvió?").count();
   await clic(p, p.getByRole("button", { name: "Enviar" }), { espera: 250 });
+  marca?.("enviada");
   await p.waitForFunction((n) => [...document.querySelectorAll("*")].filter((e) => e.childNodes.length === 1 && e.textContent === "¿Te sirvió?").length > n, antes, { timeout: 60000 });
-  await pausa(p, 1800);
+  marca?.("respuesta");
+  await pausa(p, 900);
 }
+// Sol en pantalla completa con la página al 150 %: pregunta, respuesta y lectura de la respuesta completa
+const Z = { zoom: 1.5 };
 
 const tomas = {
   // 1a. El responsable abre el cartel QR de un trámite (escritorio, producción)
@@ -73,83 +83,78 @@ const tomas = {
   }),
 
   // 2. Sol responde un costo con la ficha oficial (sin IA)
-  "sol-texto": () => grabar("sol-texto", {}, async (p, { marca }) => {
+  "sol-texto": () => grabar("sol-texto", Z, async (p, { marca }) => {
     escucharMeta(p, "sol-texto");
     await p.goto(`${SITIO}/`, { waitUntil: "networkidle" });
-    await pausa(p, 800);
-    await abrirSol(p);
-    await preguntar(p, "¿Cuánto cuesta el permiso de carga y descarga?");
-    marca("respuesta");
-    const ev = p.getByRole("link", { name: /Evaluar este trámite/ }).last();
-    if (await ev.count()) { await ev.scrollIntoViewIfNeeded(); const b = await ev.boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 20 }); }
-    await pausa(p, 2500);
+    await pausa(p, 600);
+    await abrirSol(p, { completa: true, marca });
+    await preguntar(p, "¿Cuánto cuesta el permiso de carga y descarga?", marca);
+    await leerRespuesta(p, marca);
   }),
-
-  // 2b. Una pregunta abierta, que puede requerir IA (el rótulo sale de meta.modo)
-  "sol-ia": () => grabar("sol-ia", {}, async (p, { marca }) => {
+  // 2b. Una pregunta abierta: responde la IA
+  "sol-ia": () => grabar("sol-ia", Z, async (p, { marca }) => {
     escucharMeta(p, "sol-ia");
     await p.goto(`${SITIO}/`, { waitUntil: "networkidle" });
-    await abrirSol(p);
-    await preguntar(p, "Quiero vender elotes en la calle, ¿qué trámite necesito?");
-    marca("respuesta");
-    await pausa(p, 2500);
+    await pausa(p, 600);
+    await abrirSol(p, { completa: true, marca });
+    await preguntar(p, "Quiero vender elotes en la calle, ¿qué trámite necesito?", marca);
+    await leerRespuesta(p, marca, { pxPorSegundo: 90 });
   }),
-
-  // 3. Pantalla completa y «Escuchar»
-  "sol-completa": () => grabar("sol-completa", {}, async (p, { marca }) => {
+  // 3. Requisitos con opciones para aclarar y «Escuchar»
+  "sol-completa": () => grabar("sol-completa", Z, async (p, { marca }) => {
     escucharMeta(p, "sol-completa");
     await p.goto(`${SITIO}/`, { waitUntil: "networkidle" });
-    await abrirSol(p);
-    await clic(p, p.getByRole("button", { name: "Pantalla completa" }));
-    await pausa(p, 1200);
-    marca("pantalla completa");
+    await pausa(p, 600);
+    await abrirSol(p, { completa: true, marca });
     const antes = await p.getByText("¿Te sirvió?").count();
     await clic(p, p.getByRole("button", { name: "Requisitos para la licencia de funcionamiento" }));
+    marca("enviada");
     await p.waitForFunction((n) => [...document.querySelectorAll("*")].filter((e) => e.childNodes.length === 1 && e.textContent === "¿Te sirvió?").length > n, antes, { timeout: 60000 });
-    await pausa(p, 2000);
     marca("respuesta");
+    await pausa(p, 1500);
     const esc = p.getByRole("button", { name: /Escuchar/ }).last();
     if (await esc.count()) await clic(p, esc);
     await pausa(p, 2500);
     marca("escuchar");
   }),
-
   // 4. Adjuntar una imagen (aviso ficticio sin datos personales)
-  "sol-archivo": () => grabar("sol-archivo", {}, async (p, { marca }) => {
+  "sol-archivo": () => grabar("sol-archivo", Z, async (p, { marca }) => {
     p.on("response", (r) => { if (r.url().includes("/api/asistente/archivo")) marca(`archivo HTTP ${r.status()}`); });
-    escucharMeta(p, "sol-archivo");
     await p.goto(`${SITIO}/`, { waitUntil: "networkidle" });
-    await abrirSol(p);
+    await pausa(p, 600);
+    await abrirSol(p, { completa: true, marca });
     const [selector] = await Promise.all([p.waitForEvent("filechooser"), clic(p, p.getByRole("button", { name: "Adjuntar una foto o un PDF" }))]);
     await selector.setFiles(join(import.meta.dirname, "recursos", "aviso-demostrativo.png"));
-    await pausa(p, 1500);
+    await pausa(p, 1200);
     marca("imagen adjunta");
-    await preguntar(p, "¿Qué trámite es este y cuánto cuesta?");
-    marca("respuesta");
-    await pausa(p, 2000);
+    await preguntar(p, "¿Qué trámite es este y cuánto cuesta?", marca);
+    await leerRespuesta(p, marca);
   }),
 
   // 5. Cobro indebido → denuncia → evaluación con el pago no oficial marcado (preview, porque puede crear una evaluación)
-  "sol-cobro": () => grabar("sol-cobro", {}, async (p, { marca }) => {
+  "sol-cobro": () => grabar("sol-cobro", Z, async (p, { marca }) => {
     escucharMeta(p, "sol-cobro");
     await p.goto(`${PREVIEW}/`, { waitUntil: "networkidle" });
-    await abrirSol(p);
-    await preguntar(p, "En Tránsito me pidieron 500 pesos extra para no multarme");
-    marca("respuesta");
-    await pausa(p, 1500);
+    await pausa(p, 600);
+    await abrirSol(p, { completa: true, marca });
+    await preguntar(p, "En Tránsito me pidieron 500 pesos extra para no multarme", marca);
+    await leerRespuesta(p, marca, { pausaInicial: 1400 });
     // Sol pide el trámite para comparar el costo; al decírselo ofrece la encuesta con el pago marcado.
     if (!(await p.locator('a[href*="pago=si"]').count())) {
-      await preguntar(p, "Fue en el permiso de carga y descarga");
-      marca("trámite indicado");
-      await pausa(p, 1200);
+      await preguntar(p, "Fue en el permiso de carga y descarga", (m) => marca(`${m} 2`));
+      await leerRespuesta(p, (m) => marca(`${m} 2`), { pausaInicial: 1000 });
     }
     const conPago = p.locator('a[href*="pago=si"]').last();
     if (await conPago.count()) {
       await clic(p, conPago);
       await p.waitForLoadState("networkidle");
       await pausa(p, 800);
-      await p.keyboard.press("Escape");
-      await pausa(p, 600);
+      // Cerrar el asistente (de pantalla completa pasa a panel; se cierra hasta que desaparezca)
+      for (let k = 0; k < 3 && (await p.getByRole("dialog", { name: /Sol/ }).isVisible().catch(() => false)); k++) {
+        await p.keyboard.press("Escape");
+        await pausa(p, 400);
+      }
+      await pausa(p, 300);
       const pago = p.locator("fieldset").filter({ has: p.locator("legend", { hasText: /pago no oficial/ }) }).first();
       await pago.evaluate((e) => e.scrollIntoView({ behavior: "smooth", block: "center" }));
       await pausa(p, 1200);

@@ -1,5 +1,5 @@
 // Utilidades de grabación: contextos con video, cursor visible con efecto de clic y pausas naturales.
-import { mkdir, rename, rm } from "node:fs/promises";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -32,7 +32,15 @@ img[src*="ayuntamiento"],img[src*="escudo"],img[srcset*="ayuntamiento"],img[srcs
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", poner); else poner();
 })();`;
 
-export async function grabar(nombre, { movil = false, estado, args = [] } = {}, guion) {
+// Zoom de página (texto más grande y nítido en el video). El panel de Sol calcula su alto con 100dvh, que con
+// zoom quedaría más alto que la ventana: se fija al alto real dividido entre el zoom.
+const ZOOM = (z) => `addEventListener("DOMContentLoaded", () => {
+  document.documentElement.style.zoom = "${z}";
+  const s = document.createElement("style");
+  s.textContent = ".asistente-panel{--alto-visible:${Math.round(1080 / z)}px!important}.asistente-panel.rounded-\\[1\\.5rem\\]{height:min(620px,calc(${Math.round(1080 / z)}px - 9rem))!important}";
+  document.documentElement.append(s);
+});`;
+export async function grabar(nombre, { movil = false, estado, args = [], zoom } = {}, guion) {
   await mkdir(crudos, { recursive: true });
   const tam = movil ? { width: 390, height: 844 } : { width: 1920, height: 1080 };
   const navegador = await chromium.launch({ args });
@@ -47,6 +55,7 @@ export async function grabar(nombre, { movil = false, estado, args = [] } = {}, 
     recordVideo: { dir: crudos, size: movil ? { width: 780, height: 1688 } : tam },
   });
   await ctx.addInitScript(CURSOR);
+  if (zoom) await ctx.addInitScript(ZOOM(zoom));
   const p = await ctx.newPage();
   const inicio = Date.now();
   const marcas = [];
@@ -60,6 +69,7 @@ export async function grabar(nombre, { movil = false, estado, args = [] } = {}, 
     const destino = join(crudos, `${nombre}.webm`);
     await rm(destino, { force: true });
     if (video) await rename(await video.path(), destino);
+    await writeFile(join(crudos, `${nombre}.marcas.json`), JSON.stringify(Object.fromEntries(marcas.map(([t, m]) => [m, +t])), null, 1));
     console.log(`✓ ${nombre} · ${((Date.now() - inicio) / 1000).toFixed(1)} s`);
     for (const [t, m] of marcas) console.log(`   ${t}s ${m}`);
   }
@@ -85,3 +95,30 @@ export async function clic(p, loc, { espera = 450 } = {}) {
 
 /** Escribe con ritmo humano. */
 export const escribir = (loc, texto, retraso = 55) => loc.pressSequentially(texto, { delay: retraso });
+
+/** Lleva la conversación al inicio de la última pregunta y la recorre despacio hasta el final, para leer la respuesta. */
+export async function leerRespuesta(p, marca, { pxPorSegundo = 70, pausaInicial = 1800 } = {}) {
+  const log = p.getByRole("log", { name: "Conversación con Sol" });
+  const mover = (destino, ms) => log.evaluate((l, [d, ms]) => new Promise((res) => {
+    const y0 = l.scrollTop, y1 = d === "fin" ? l.scrollHeight - l.clientHeight : d, t0 = performance.now();
+    const paso = (t) => { const u = Math.min(1, (t - t0) / ms); l.scrollTop = y0 + (y1 - y0) * (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2); if (u < 1) requestAnimationFrame(paso); else res(); };
+    requestAnimationFrame(paso);
+  }), [destino, ms]);
+  // Inicio de la última burbuja de la persona (la pregunta)
+  const inicio = await log.evaluate((l) => {
+    const ultima = [...l.querySelectorAll(".justify-end")].at(-1);
+    if (!ultima) return 0;
+    const antes = l.scrollTop;
+    ultima.scrollIntoView({ block: "start" });
+    const y = Math.max(0, l.scrollTop - 16);
+    l.scrollTop = antes;
+    return y;
+  });
+  await mover(inicio, 900);
+  marca("lectura-inicio");
+  await pausa(p, pausaInicial);
+  const resto = await log.evaluate((l) => l.scrollHeight - l.clientHeight - l.scrollTop);
+  if (resto > 4) await mover("fin", Math.max(1200, (resto / pxPorSegundo) * 1000));
+  marca("lectura-fin");
+  await pausa(p, 1600);
+}
