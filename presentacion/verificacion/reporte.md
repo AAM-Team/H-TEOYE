@@ -1,6 +1,6 @@
 # Verificación de la presentación
 
-Fecha: 2026-12-16T00:25:08.120Z · Chromium de Playwright sin interfaz · http://127.0.0.1:8090/
+Fecha: 2026-12-16T04:47:25.356Z · Chromium de Playwright sin interfaz · http://127.0.0.1:8090/
 
 ```
 ✓ una pulsación lleva a la lámina 1 (#/1)
@@ -43,17 +43,19 @@ Fecha: 2026-12-16T00:25:08.120Z · Chromium de Playwright sin interfaz · http:/
 ✓ lámina 11: el guion enciende sus 3 líneas al ritmo del video (3/3)
 ✓ una pulsación lleva a la lámina 12 (#/12)
 ✓ lámina 12: ningún video de otra lámina suena
+✓ lámina 12: 4 tarjetas, una por pulsación (1, 2, 3, 4)
 ✓ una pulsación lleva a la lámina 13 (#/13)
 ✓ lámina 13: ningún video de otra lámina suena
 ✓ una pulsación lleva a la lámina 14 (#/14)
 ✓ lámina 14: ningún video de otra lámina suena
 ✓ clips reproducidos en el recorrido: 11/11
 ✓ la flecha izquierda regresa una lámina
+✓ al regresar a la 12 se ve completa (#/12, 4 tarjetas)
 ✓ al entrar a la 4 se precarga el video de la 5
 ✓ sin errores de consola ni de CSP
-  con GPU: 92 de 831 cuadros pasaron de 50 ms (máximo 250 ms); tareas largas del hilo principal: ninguna
+  con GPU: 108 de 908 cuadros pasaron de 50 ms (máximo 183 ms); tareas largas del hilo principal: ninguna
 ✓ sin tareas de más de 100 ms en el hilo principal durante el recorrido
-  por software: 69 de 754 cuadros pasaron de 50 ms (máximo 167 ms); tareas largas del hilo principal: ninguna
+  por software: 86 de 790 cuadros pasaron de 50 ms (máximo 217 ms); tareas largas del hilo principal: ninguna
 ✓ 1920×1080: el escenario 16:9 cabe (1920×1080)
 ✓ 1920×1080: nada se sale de la lámina 4
 ✓ 1280×720: el escenario 16:9 cabe (1280×720)
@@ -82,6 +84,7 @@ Fecha: 2026-12-16T00:25:08.120Z · Chromium de Playwright sin interfaz · http:/
 ✓ movimiento reducido: la tecla P reproduce el video
 ✓ movimiento reducido: sin animaciones de más de 200 ms (0)
 ✓ movimiento reducido: el guion completo se lee sin depender del video
+✓ movimiento reducido: la lámina 12 muestra sus cuatro tarjetas desde el inicio
 ✓ movimiento reducido: sin errores
 ✓ respaldo MP4: reproduce sol-cobro.mp4
 ✓ ZIP sin red (file://): reproduce sol-texto

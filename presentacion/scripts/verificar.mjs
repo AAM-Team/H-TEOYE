@@ -56,6 +56,18 @@ const estado = (p) => p.evaluate(() => {
     ok(e.hash === `#/${i}`, `una pulsación lleva a la lámina ${i} (${e.hash})`);
     await p.screenshot({ path: join(capturas, `${String(i).padStart(2, "0")}.png`) });
     ok(e.fuera === 0, `lámina ${i}: ningún video de otra lámina suena`);
+    // Lámina con pasos: cada pulsación muestra una tarjeta más y la lámina no cambia hasta mostrarlas todas
+    const pasos = await p.evaluate(() => Number(document.querySelector(".slide.is-active").dataset.pasos || 1));
+    if (pasos > 1) {
+      const vistas = [];
+      for (let k = 1; k < pasos; k++) {
+        await p.keyboard.press("ArrowRight");
+        await p.waitForTimeout(500);
+        vistas.push(await p.evaluate(() => [location.hash, document.querySelectorAll(".slide.is-active [data-paso].visto").length]));
+      }
+      ok(vistas.every(([h, n], k) => h === `#/${i}` && n === k + 1), `lámina ${i}: ${pasos - 1} tarjetas, una por pulsación (${vistas.map((v) => v[1]).join(", ")})`);
+      await p.screenshot({ path: join(capturas, `${String(i).padStart(2, "0")}-completa.png`) });
+    }
     if (!e.actuales.length) continue;
     // Se observa la lámina el tiempo de todos sus clips: deben sonar en orden y encender cada línea del guion
     const total = await p.evaluate(() => [...document.querySelectorAll(".slide.is-active video")].reduce((a, v) => a + (v.duration || 0), 0));
@@ -82,6 +94,10 @@ const estado = (p) => p.evaluate(() => {
   await p.keyboard.press("ArrowLeft");
   await p.waitForTimeout(600);
   ok((await estado(p)).hash === "#/13", "la flecha izquierda regresa una lámina");
+  await p.keyboard.press("ArrowLeft");
+  await p.waitForTimeout(700);
+  const vuelta = await p.evaluate(() => [location.hash, document.querySelectorAll(".slide.is-active [data-paso].visto").length]);
+  ok(vuelta[0] === "#/12" && vuelta[1] === 4, `al regresar a la 12 se ve completa (${vuelta.join(", ")} tarjetas)`);
   // Precarga: al estar en la 4, la 5 ya tiene preload=auto
   await p.evaluate(() => { location.hash = "#/4"; });
   await p.waitForTimeout(1500);
@@ -163,6 +179,10 @@ for (const [w, h] of [[1920, 1080], [1280, 720], [1366, 768], [2560, 1440], [102
   ok(anim === 0, `movimiento reducido: sin animaciones de más de 200 ms (${anim})`);
   const guion = await p.evaluate(() => [...document.querySelectorAll(".slide.is-active .guion-t")].every((x) => getComputedStyle(x).opacity === "1"));
   ok(guion, "movimiento reducido: el guion completo se lee sin depender del video");
+  await p.evaluate(() => { location.hash = "#/12"; });
+  await p.waitForTimeout(600);
+  const tarjetas = await p.evaluate(() => [...document.querySelectorAll(".slide.is-active .ayuda")].every((x) => getComputedStyle(x).opacity === "1"));
+  ok(tarjetas, "movimiento reducido: la lámina 12 muestra sus cuatro tarjetas desde el inicio");
   await p.screenshot({ path: join(capturas, "reducido-05.png") });
   ok(errores.length === 0, "movimiento reducido: sin errores");
   await ctx.close();
